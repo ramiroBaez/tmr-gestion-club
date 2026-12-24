@@ -1,6 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
+    {
+      "source": "/api/:path*",
+      "has": [{ "type": "host", "value": "tmr-demo-club.vercel.app" }],
+      "destination": "https://tmr-backend-demo.onrender.com/api/:path*"
+    },
     { "source": "/api/:path*", "destination": "https://tmr-backend-w4qt.onrender.com/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
