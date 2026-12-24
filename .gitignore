@@ -43,5 +43,8 @@ Excels/
 *.xls
 *.csv
 *.dump
-# Única excepción: los Excel de ejemplo, con datos ficticios.
+*.sql
+*.zip
+# Excepciones: los Excel de ejemplo (datos ficticios) y las migraciones de Prisma.
 !ejemplos/*.xlsx
+!Backend/prisma/migrations/**/*.sql
