@@ -14,7 +14,22 @@ A web app to run a table tennis club: students, monthly fees, drop-in classes, e
 
 > All demo data is **fictitious**: names are generated with Faker and phone numbers do not exist. The backend runs on a free tier, so the first sign-in may take about a minute.
 
-<!-- Screenshots: put them in docs/capturas/ and link them here. -->
+## Screenshots
+
+<table>
+<tr>
+<td width="50%"><img src="docs/capturas/panel.png" alt="Monthly dashboard"><br><sub>Monthly dashboard</sub></td>
+<td width="50%"><img src="docs/capturas/cobrar.png" alt="Collections"><br><sub>Collections</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/capturas/alumnos.png" alt="Students"><br><sub>Students</sub></td>
+<td width="50%"><img src="docs/capturas/torneos.png" alt="Tournaments"><br><sub>Tournaments</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/capturas/resumen-anual.png" alt="Yearly summary"><br><sub>Yearly summary</sub></td>
+<td width="50%"><img src="docs/capturas/login.png" alt="Demo sign-in"><br><sub>Demo sign-in</sub></td>
+</tr>
+</table>
 
 ## Features
 

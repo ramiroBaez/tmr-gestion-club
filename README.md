@@ -14,7 +14,22 @@ Sistema web para administrar un club de tenis de mesa: alumnos, cuotas, clases s
 
 > Todos los datos de la demo son **ficticios**: los nombres se generan con Faker y los teléfonos no existen. El backend usa un plan gratuito, así que el primer ingreso puede tardar alrededor de un minuto.
 
-<!-- Capturas: guardarlas en docs/capturas/ y enlazarlas acá. -->
+## Capturas
+
+<table>
+<tr>
+<td width="50%"><img src="docs/capturas/panel.png" alt="Panel del mes"><br><sub>Panel del mes</sub></td>
+<td width="50%"><img src="docs/capturas/cobrar.png" alt="Cobrar"><br><sub>Cobrar</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/capturas/alumnos.png" alt="Alumnos"><br><sub>Alumnos</sub></td>
+<td width="50%"><img src="docs/capturas/torneos.png" alt="Torneos"><br><sub>Torneos</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/capturas/resumen-anual.png" alt="Resumen anual"><br><sub>Resumen anual</sub></td>
+<td width="50%"><img src="docs/capturas/login.png" alt="Ingreso a la demo"><br><sub>Ingreso a la demo</sub></td>
+</tr>
+</table>
 
 ## Funcionalidades
 
