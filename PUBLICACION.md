@@ -4,7 +4,7 @@
 navegador ──► Vercel (Frontend + https + /api) ──► Render (Backend) ──► Neon (PostgreSQL)
 ```
 
-- **Frontend** en Vercel (`Frontend/vercel.ts`): sirve la página y reescribe `/api/*` hacia Render, así la
+- **Frontend** en Vercel (`Frontend/vercel.json`): sirve la página y reescribe `/api/*` hacia Render, así la
   página y la API quedan en el mismo sitio (la cookie de sesión es `SameSite=Strict`).
 - **Backend** en Render (`render.yaml`): se crea como *Blueprint*. `npm run start:prod` aplica las migraciones y
   arranca; `validarEntorno()` no lo deja arrancar si la configuración es insegura.
@@ -34,7 +34,7 @@ navegador ──► Vercel (Frontend + https + /api) ──► Render (Backend) 
      un dominio propio, se agrega separado por coma: `https://tmr-club.vercel.app,https://clubtmr.com.ar`.
 3. `JWT_SECRET` lo genera Render solo. `NODE_ENV=production` y `TRUST_PROXY_SALTOS=2` ya vienen en el Blueprint.
 4. Esperar el primer deploy. La URL del servicio (ej. `https://tmr-backend.onrender.com`) va en el
-   `BACKEND_DEL_CLUB` de `Frontend/vercel.ts` (o en la variable `API_DESTINO` del proyecto de Vercel).
+   `destination` de `Frontend/vercel.json`.
 5. Comprobar: `https://<servicio>.onrender.com/health` responde `{"estado":"ok"}`.
 
 ## 3. Vercel (frontend)
@@ -90,8 +90,9 @@ Todo separado del sistema del club: otra base, otro servicio de Render y otro pr
    `npm ci --include=dev && npm run build`, start `npm run start:prod`, health check `/health`. Variables:
    `NODE_ENV=production`, `DEMO_MODE=true`, `NODE_VERSION=24`, `TRUST_PROXY_SALTOS=2`, `DATABASE_URL` (la de `tmr-demo`),
    `JWT_SECRET` (nuevo, distinto del real) y `FRONTEND_ORIGIN` (la URL de Vercel de la demo).
-3. **Vercel:** *Add New → Project* sobre este repo, Root Directory `Frontend`. Variables:
-   `VITE_DEMO_MODE=true` y `API_DESTINO=https://<backend-demo>.onrender.com`.
+3. **Vercel:** *Add New → Project* sobre este repo, Root Directory `Frontend`. Variable: `VITE_DEMO_MODE=true`.
+   En `Frontend/vercel.json`, antes de la regla de `/api` del club, va una regla igual para la demo con
+   `"has": [{ "type": "host", "value": "<demo>.vercel.app" }]` y `destination` en el backend de la demo.
 4. **Datos ficticios**, desde la compu y en PowerShell dentro de `Backend/`:
 
 ```powershell
