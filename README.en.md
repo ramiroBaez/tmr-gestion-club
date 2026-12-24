@@ -8,7 +8,7 @@ A web app to run a table tennis club: students, monthly fees, drop-in classes, e
 
 | | |
 |---|---|
-| Link | _coming soon_ |
+| Link | https://tmr-demo-club.vercel.app |
 | Admin | `admin-demo` / `Demo-TMR-2026` |
 | Assistant | `ayudante-demo` / `Ayuda-TMR-2026` |
 

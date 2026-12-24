@@ -8,7 +8,7 @@ Sistema web para administrar un club de tenis de mesa: alumnos, cuotas, clases s
 
 | | |
 |---|---|
-| Link | _pendiente_ |
+| Link | https://tmr-demo-club.vercel.app |
 | Administrador | `admin-demo` / `Demo-TMR-2026` |
 | Ayudante | `ayudante-demo` / `Ayuda-TMR-2026` |
 
