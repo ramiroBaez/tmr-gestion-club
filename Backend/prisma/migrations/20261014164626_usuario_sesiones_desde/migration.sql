@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Usuario" ADD COLUMN     "sesionesDesde" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;

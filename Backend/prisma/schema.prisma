@@ -1,0 +1,286 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Único enum nativo: ADMIN/AYUDANTE no tienen tildes ni espacios.
+// El resto de los "enums" del dominio (Mes, EstadoPagoCuota, etc.) se guardan
+// como String validado por zod, para no duplicar el contrato de valores en
+// español con tildes que ya define el frontend (ver constants/).
+enum RolUsuario {
+  ADMIN
+  AYUDANTE
+}
+
+model Usuario {
+  id            String     @id @default(uuid())
+  nombreUsuario String     @unique
+  passwordHash  String
+  rol           RolUsuario
+  activo        Boolean    @default(true)
+  creadoEn      DateTime   @default(now())
+  // Los tokens emitidos antes de esta fecha se rechazan: cambiar la contraseña o desactivar al usuario
+  // cierra todas sus sesiones abiertas.
+  sesionesDesde DateTime   @default(now())
+}
+
+model Alumno {
+  id                String  @id @default(uuid())
+  nombreCompleto    String
+  telefono          String? // opcional, como en el Excel (la mayoría no lo tiene cargado)
+  grupoFamiliar     String?
+  esFamiliar        Boolean @default(false)
+  anioIngreso       Int
+  mesIngreso        String // Mes
+  activo            Boolean @default(true)
+  categoriaDivision String // CategoriaDivisionAlumno
+
+  // Tarifa de la cuota mensual (decisión del usuario 2026-10-15): Normal / Becada / Exenta.
+  // Becada: becaMonto (pesos fijos) o becaPorcentaje (proporción 0..1 de descuento), uno de los dos.
+  tipoCuota      String  @default("Normal") // TipoCuota
+  becaMonto      Float?
+  becaPorcentaje Float?
+  motivoCuota    String? // solo para el Admin
+
+  pagosCuota    PagoCuota[]
+  clasesSueltas ClaseSuelta[]
+  inscripciones Inscripcion[]
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+}
+
+model Empleado {
+  id        String  @id @default(uuid())
+  nombre    String
+  valorHora Float // lo que se le paga por hora trabajada
+  activo    Boolean @default(true)
+
+  sueldos Sueldo[]
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+}
+
+model PagoCuota {
+  id             String    @id @default(uuid())
+  alumno         Alumno    @relation(fields: [alumnoId], references: [id])
+  alumnoId       String
+  anio           Int
+  mes            String // Mes
+  pago           Boolean   @default(false)
+  fechaPago      DateTime?
+  medioDePago    String? // MedioDePago
+  // Monto congelado al pagar (decisión del usuario). Mientras no esté pagada, la API
+  // devuelve la cuota vigente (Configuración del año + descuento familiar actual).
+  cuota          Float     @default(0)
+  cobrado        Float     @default(0) // sin pago parcial: pago ? cuota : 0
+  // estado no se persiste: depende de la fecha de hoy (ver lib/pagosCuota.ts).
+  noVino         Boolean   @default(false)
+  activoEseMes   Boolean   @default(true)
+  // Tarifa de esta fila (copia de la del alumno al generarla / al cambiarla del mes actual en adelante).
+  tipoCuota      String    @default("Normal") // TipoCuota
+  becaMonto      Float?
+  becaPorcentaje Float?
+  // Pago por clases (decisión del usuario): cantidad de clases pagadas en vez del mes entero.
+  // null = mes entero. Con clases, `cuota` = clases × precio de la clase suelta de ese mes.
+  clasesPagadas  Int?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  @@unique([alumnoId, anio, mes])
+}
+
+model ClaseSuelta {
+  id             String   @id @default(uuid())
+  alumno         Alumno   @relation(fields: [alumnoId], references: [id])
+  alumnoId       String
+  fecha          DateTime
+  mes            String // Mes; se deriva de la fecha (como la columna Mes de tblClases)
+  // 1 fila = 1 clase. En el Excel "Pagó" es una casilla sí/no (no una cantidad).
+  pago           Boolean  @default(false)
+  medioDePago    String? // MedioDePago; solo si pago
+  // Congelado al pagar (decisión del usuario); mientras no esté pagada, la API devuelve el precio
+  // vigente de Configuración para ese mes/año. total = precioPorClase.
+  precioPorClase Float    @default(0)
+  cobrado        Float    @default(0) // pago ? precioPorClase : 0
+  // estado no se persiste: se calcula (Falta precio en Config / Pagó / Debe).
+
+  creadoEn DateTime @default(now())
+}
+
+model Gasto {
+  id        String   @id @default(uuid())
+  fecha     DateTime
+  mes       String // Mes
+  categoria String // lista abierta, ver ConfiguracionGeneral.categoriasGasto
+  detalle   String?
+  monto     Float
+
+  // Si viene de un gasto fijo: cuál es, y si se tocó a mano (los cambios de monto del fijo
+  // se propagan a los meses siguientes que no se hayan tocado).
+  gastoFijo    GastoFijo? @relation(fields: [gastoFijoId], references: [id], onDelete: SetNull)
+  gastoFijoId  String?
+  editadoAMano Boolean    @default(false)
+
+  creadoEn DateTime @default(now())
+
+  @@index([gastoFijoId])
+}
+
+// Gasto que se repite todos los meses (luz, alquiler del salón): sus 12 meses del año se generan solos.
+model GastoFijo {
+  id        String  @id @default(uuid())
+  categoria String // lista abierta, ver ConfiguracionGeneral.categoriasGasto
+  detalle   String?
+  monto     Float // monto vigente: lo usan los meses nuevos
+  activo    Boolean @default(true)
+
+  gastos Gasto[]
+
+  creadoEn DateTime @default(now())
+}
+
+model Sueldo {
+  id              String    @id @default(uuid())
+  empleado        Empleado  @relation(fields: [empleadoId], references: [id], onDelete: Cascade)
+  empleadoId      String
+  anio            Int
+  mes             String // Mes
+  horasTrabajadas Float     @default(0)
+  pagado          Boolean   @default(false)
+  fechaPago       DateTime?
+  medioDePago     String? // MedioDePago
+  // Valor de la hora congelado al pagar; mientras no esté pagado sigue al del empleado.
+  valorHora       Float
+  estado          String // EstadoSueldo
+
+  extras ExtraSueldo[]
+
+  creadoEn DateTime @default(now())
+
+  @@unique([empleadoId, anio, mes])
+}
+
+// Extras del mes (tareas ajenas a las horas, ej. ayudar con algo): se suman al total.
+model ExtraSueldo {
+  id          String @id @default(uuid())
+  sueldo      Sueldo @relation(fields: [sueldoId], references: [id], onDelete: Cascade)
+  sueldoId    String
+  descripcion String
+  monto       Float
+
+  @@index([sueldoId])
+}
+
+model Torneo {
+  id               String    @id @default(uuid())
+  nombre           String
+  tipoInscripcion  String // TipoInscripcionTorneo
+  fecha            DateTime
+  lugar            String
+  costoInscripcion Float?
+  venceElPago      DateTime?
+  cerrado          Boolean   @default(false) // estado (Activo / Listo para cerrar / Cerrado) se calcula
+
+  preciosPorEdad PrecioPorEdad[]
+  inscripciones  Inscripcion[]
+
+  creadoEn DateTime @default(now())
+}
+
+model PrecioPorEdad {
+  id                  String @id @default(uuid())
+  torneo              Torneo @relation(fields: [torneoId], references: [id], onDelete: Cascade)
+  torneoId            String
+  categoriaEdad       String // lista abierta, ver ConfiguracionGeneral.categoriasEdadTorneo
+  precio              Float
+  precioDosCategorias Float?
+
+  @@unique([torneoId, categoriaEdad])
+}
+
+model Inscripcion {
+  id             String    @id @default(uuid())
+  torneo         Torneo    @relation(fields: [torneoId], references: [id])
+  torneoId       String
+  alumno         Alumno    @relation(fields: [alumnoId], references: [id])
+  alumnoId       String
+  // Solo para torneos "Por edad" (en "Por categoría" no se pide categoría de edad).
+  categoriaEdad1 String?
+  categoriaEdad2 String?
+  // Congelado al primer pago (decisión del usuario); sin pagos, la API devuelve el monto vigente.
+  montoAPagar    Float     @default(0)
+  pagoParcial    Float?
+  pagoTotal      Boolean   @default(false)
+  fechaPago      DateTime? // solo con "Pagó todo"; se completa con hoy y se puede corregir
+  // estado no se persiste: Falta categoría / Pagado / Parcial / Pendiente (ver lib/torneos.ts).
+
+  creadoEn DateTime @default(now())
+
+  @@unique([torneoId, alumnoId])
+}
+
+model ConfiguracionGeneral {
+  id                   String   @id @default(uuid())
+  anioActivo           Int
+  // mesActual no se persiste: igual que en el Excel, es el mes de la fecha de hoy.
+  categoriasGasto      String[]
+  categoriasEdadTorneo String[]
+}
+
+model ConfiguracionAnual {
+  id                 String                    @id @default(uuid())
+  anio               Int                       @unique
+  descuentoFamiliar  Float
+  cuotasMensuales    CuotaMensualConfig[]
+  preciosClaseSuelta PrecioClaseSueltaConfig[]
+}
+
+model CuotaMensualConfig {
+  id                   String             @id @default(uuid())
+  configuracionAnual   ConfiguracionAnual @relation(fields: [configuracionAnualId], references: [id])
+  configuracionAnualId String
+  mes                  String // Mes
+  cuotaMensual         Float
+
+  @@unique([configuracionAnualId, mes])
+}
+
+model PrecioClaseSueltaConfig {
+  id                   String             @id @default(uuid())
+  configuracionAnual   ConfiguracionAnual @relation(fields: [configuracionAnualId], references: [id])
+  configuracionAnualId String
+  mes                  String // Mes
+  precio               Float
+
+  @@unique([configuracionAnualId, mes])
+}
+
+// Registro de auditoría (decisión del usuario 2026-10-15): quién hizo qué y cuándo, con el antes y el
+// después de cada cambio, ingresos e intentos fallidos. Solo lo ve el Admin, no se edita ni se borra
+// desde la API, y se conserva 2 años. Sin FK a Usuario: el nombre queda copiado aunque el usuario cambie.
+model RegistroAuditoria {
+  id            String   @id @default(uuid())
+  fecha         DateTime @default(now())
+  usuarioId     String?
+  nombreUsuario String?
+  accion        String // Crear | Editar | Borrar | Ingreso | Ingreso fallido
+  seccion       String // Alumnos, Cuotas, Clases sueltas, ...
+  registroId    String?
+  descripcion   String
+  cambios       Json? // editar: { campo: { antes, despues } }; crear/borrar: { campo: valor }
+  metodo        String
+  ruta          String
+  estado        Int
+  ip            String?
+
+  @@index([fecha])
+  @@index([seccion, fecha])
+  @@index([usuarioId, fecha])
+}

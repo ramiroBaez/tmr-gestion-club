@@ -1,0 +1,141 @@
+@import "tailwindcss";
+@import "material-symbols/outlined.css";
+
+/* Paleta tomada del escudo de TMR: azul marino (borde), azul (campo) y verde lima (franja). */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  /* Condensada deportiva para títulos y números grandes (identidad de club). */
+  --font-display: "Barlow Condensed", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  /* Sombras suaves en capas (más naturales que una sola sombra dura). */
+  --shadow-tarjeta: 0 1px 2px rgb(16 28 40 / 0.04), 0 1px 3px rgb(16 28 40 / 0.06);
+  --shadow-elevada: 0 4px 6px -2px rgb(16 28 40 / 0.05), 0 12px 24px -6px rgb(16 28 40 / 0.12);
+
+  /* Sin "both": si la animación sostiene un transform al terminar, el contenedor pasa a ser el marco de
+     todo lo "fixed" de adentro y las ventanas emergentes quedan recortadas dentro de la página. */
+  --animate-entrada: entrada 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-brillo: brillo 1.4s ease-in-out infinite;
+
+  @keyframes entrada {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes brillo {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
+
+  /* Azul del escudo: color principal (botones, enlaces, selección). */
+  --color-brand-50: #eef6fc;
+  --color-brand-100: #d7e9f6;
+  --color-brand-200: #b0d3ec;
+  --color-brand: #1f72a8;
+  --color-brand-dark: #195d8a;
+
+  /* Azul marino del borde del escudo: menú lateral y títulos. */
+  --color-marino-200: #bccadb;
+  --color-marino-300: #8fa3bb;
+  --color-marino-700: #2c4460;
+  --color-marino-800: #213347;
+  --color-marino-900: #182838;
+  --color-marino-950: #101c28;
+
+  /* Verde lima de la franja: acento (ítem activo del menú, detalles). */
+  --color-acento-300: #c6e18f;
+  --color-acento: #a3c952;
+  --color-acento-600: #7f9f37;
+
+  /* Grises fríos (slate) para que combinen con el azul marino. */
+  --color-gray-50: var(--color-slate-50);
+  --color-gray-100: var(--color-slate-100);
+  --color-gray-200: var(--color-slate-200);
+  --color-gray-300: var(--color-slate-300);
+  --color-gray-400: var(--color-slate-400);
+  --color-gray-500: var(--color-slate-500);
+  --color-gray-600: var(--color-slate-600);
+  --color-gray-700: var(--color-slate-700);
+  --color-gray-800: var(--color-slate-800);
+  --color-gray-900: var(--color-slate-900);
+}
+
+@layer base {
+  body {
+    margin: 0;
+    @apply bg-gray-50 font-sans text-gray-900 antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  /* Montos alineados en tablas y resúmenes. */
+  table,
+  dl {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Foco visible y consistente en todos los controles (teclado). */
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    @apply transition-colors;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--color-brand);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-brand) 20%, transparent);
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--color-brand);
+  }
+
+  /* Todo lo clickeable muestra la manito. */
+  button:not(:disabled),
+  [role="button"],
+  select,
+  label[for],
+  summary {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--color-brand-100);
+    color: var(--color-marino-900);
+  }
+
+  /* Accesibilidad: si el sistema pide menos movimiento, se cortan animaciones y transiciones. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Barra de scroll fina y discreta en el menú y tablas anchas. */
+@utility scroll-fino {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, currentColor 25%, transparent) transparent;
+}
+
+.material-symbols-outlined {
+  font-size: 20px;
+  vertical-align: middle;
+}

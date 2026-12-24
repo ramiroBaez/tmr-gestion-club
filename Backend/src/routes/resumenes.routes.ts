@@ -1,0 +1,60 @@
+import { Router, type Request, type Response } from 'express';
+import { z } from 'zod';
+import { requiereAutenticacion, requiereRol } from '../middleware/auth.middleware.js';
+import { obtenerConfiguracionGeneral, obtenerMesActual } from '../lib/configuracion.js';
+import {
+  calcularDeudoresDelMes,
+  calcularPanelDelMes,
+  calcularResumenAnual,
+  cargarDatosDelAnio,
+} from '../lib/resumenes.js';
+import { VALORES_MES, type Mes } from '../constants/mes.constants.js';
+
+export const resumenesRouter = Router();
+
+const filtrosSchema = z.object({
+  anio: z.coerce.number().int().min(2000).optional(),
+  mes: z.enum(VALORES_MES).optional(),
+});
+
+// Año: el pedido o el activo de Configuración. Mes: el pedido o el actual (como la celda amarilla del Excel).
+async function leerFiltros(req: Request, res: Response): Promise<{ anio: number; mes: Mes } | null> {
+  const resultado = filtrosSchema.safeParse(req.query);
+  if (!resultado.success) {
+    res.status(400).json({ error: resultado.error.flatten() });
+    return null;
+  }
+  return {
+    anio: resultado.data.anio ?? (await obtenerConfiguracionGeneral()).anioActivo,
+    mes: resultado.data.mes ?? obtenerMesActual(),
+  };
+}
+
+resumenesRouter.use(requiereAutenticacion);
+
+// Hoja "Cobrar". Decisión del usuario: el Ayudante también ve quién debe (pero no ingresos/egresos).
+resumenesRouter.get('/cobrar', async (req, res) => {
+  const filtros = await leerFiltros(req, res);
+  if (!filtros) return;
+  const deudores = calcularDeudoresDelMes(await cargarDatosDelAnio(filtros.anio), filtros.mes);
+  res.json({
+    ...filtros,
+    totalACobrar: deudores.reduce((total, d) => total + d.total, 0),
+    alumnosQueDeben: deudores.length,
+    deudores,
+  });
+});
+
+// Hoja "Panel": ingresos, egresos y ganancia → solo Admin.
+resumenesRouter.get('/panel', requiereRol('ADMIN'), async (req, res) => {
+  const filtros = await leerFiltros(req, res);
+  if (!filtros) return;
+  res.json(calcularPanelDelMes(await cargarDatosDelAnio(filtros.anio), filtros.mes));
+});
+
+// Hoja "Resumen anual" → solo Admin.
+resumenesRouter.get('/resumen-anual', requiereRol('ADMIN'), async (req, res) => {
+  const filtros = await leerFiltros(req, res);
+  if (!filtros) return;
+  res.json(calcularResumenAnual(await cargarDatosDelAnio(filtros.anio)));
+});

@@ -1,0 +1,41 @@
+// En producción las rutas son relativas: Vercel reescribe /api/* hacia el backend (mismo origen para la cookie).
+const URL_BASE_API = import.meta.env.VITE_API_URL ?? (import.meta.env.PROD ? '' : 'http://localhost:4000');
+
+export class ErrorApi extends Error {
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+// El backend responde { error: "texto" } o, si falla la validación de zod, { error: { formErrors, fieldErrors } }.
+function mensajeDeError(error: unknown): string {
+  if (typeof error === 'string') return error;
+  if (error && typeof error === 'object') {
+    const { formErrors = [], fieldErrors = {} } = error as { formErrors?: string[]; fieldErrors?: Record<string, string[]> };
+    const mensajes = [...formErrors, ...Object.values(fieldErrors).flat()];
+    if (mensajes.length) return mensajes.join('. ');
+  }
+  return 'Ocurrió un error inesperado';
+}
+
+export async function apiFetch<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
+  const respuesta = await fetch(`${URL_BASE_API}${ruta}`, {
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json', ...opciones.headers },
+    ...opciones,
+  });
+
+  if (!respuesta.ok) {
+    const cuerpo = await respuesta.json().catch(() => ({}));
+    throw new ErrorApi(respuesta.status, mensajeDeError(cuerpo.error));
+  }
+
+  if (respuesta.status === 204) {
+    return undefined as T;
+  }
+
+  return respuesta.json() as Promise<T>;
+}

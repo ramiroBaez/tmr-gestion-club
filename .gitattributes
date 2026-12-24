@@ -1,0 +1,5 @@
+# Siempre LF: Prisma guarda el checksum de cada migración y un cambio de fin de línea lo rompe.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.xlsx binary

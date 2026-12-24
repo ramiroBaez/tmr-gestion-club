@@ -1,0 +1,39 @@
+# Blueprint de Render: crea el backend con la configuración de producción.
+# Los valores secretos NO van acá: DATABASE_URL se carga a mano en el panel de Render (sync: false)
+# y JWT_SECRET lo genera Render (nadie lo ve ni queda en git).
+services:
+  - type: web
+    name: tmr-backend
+    runtime: node
+    plan: free # pasar a "starter" si molesta que se duerma tras 15 min sin uso
+    region: virginia # misma zona que la base de Neon (AWS US East, N. Virginia)
+    rootDir: Backend
+    # --include=dev: con NODE_ENV=production npm omite devDependencies, y el build necesita prisma y typescript.
+    buildCommand: npm ci --include=dev && npm run build
+    # Aplica las migraciones pendientes y arranca (validarEntorno() frena el arranque si la config es insegura).
+    startCommand: npm run start:prod
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    # Solo se vuelve a publicar el backend si cambió algo del backend (no por cambios del frontend).
+    buildFilter:
+      paths:
+        - Backend/**
+        - render.yaml
+      ignoredPaths:
+        - Backend/pruebas/**
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      # Vercel (reescribe /api) + balanceador de Render: ver app.ts.
+      - key: TRUST_PROXY_SALTOS
+        value: "2"
+      - key: JWT_SECRET
+        generateValue: true
+      # Connection string de Neon (con sslmode=require). Se carga en el panel de Render.
+      - key: DATABASE_URL
+        sync: false
+      # URL pública del frontend, con https (ej. https://tmr.vercel.app o el dominio propio). Varias: separadas por coma.
+      - key: FRONTEND_ORIGIN
+        sync: false

@@ -1,0 +1,12 @@
+# Variables de entorno (solo se versiona el ejemplo)
+.env*
+!.env.example
+
+# Datos: nunca planillas ni volcados reales
+*.xlsx
+*.xls
+*.csv
+*.dump
+
+node_modules/
+dist/

@@ -1,0 +1,47 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-ssr/
+*.local
+
+# Environment variables (solo se versiona el ejemplo)
+.env*
+!.env.example
+
+# Prisma
+Backend/src/generated/prisma
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Archivos temporales de Excel (se crean mientras el libro está abierto)
+~$*
+
+# Excels de referencia: tienen datos personales de alumnos, se guardan solo en la compu (no en git)
+Excels/
+
+# Datos: nunca planillas ni volcados reales
+*.xlsx
+*.xls
+*.csv
+*.dump
+# Única excepción: los Excel de ejemplo, con datos ficticios.
+!ejemplos/*.xlsx

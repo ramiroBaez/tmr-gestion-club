@@ -1,0 +1,8 @@
+{
+  "name": "tmr",
+  "private": true,
+  "description": "Atajos para desarrollo: Frontend y Backend siguen siendo paquetes npm independientes.",
+  "scripts": {
+    "dev": "node scripts/dev.mjs"
+  }
+}

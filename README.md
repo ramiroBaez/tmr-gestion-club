@@ -1,0 +1,94 @@
+# TMR · Gestión de un club de tenis de mesa
+
+**Español** · [English](README.en.md)
+
+Sistema web para administrar un club de tenis de mesa: alumnos, cuotas, clases sueltas, gastos, sueldos y torneos. Reemplazó las dos planillas de Excel con las que el club llevaba el balance y las inscripciones, y **hoy está en uso real**.
+
+## Demo
+
+| | |
+|---|---|
+| Link | _pendiente_ |
+| Administrador | `admin-demo` / `Demo-TMR-2026` |
+| Ayudante | `ayudante-demo` / `Ayuda-TMR-2026` |
+
+> Todos los datos de la demo son **ficticios**: los nombres se generan con Faker y los teléfonos no existen. El backend usa un plan gratuito, así que el primer ingreso puede tardar alrededor de un minuto.
+
+<!-- Capturas: guardarlas en docs/capturas/ y enlazarlas acá. -->
+
+## Funcionalidades
+
+- **Panel del mes:** ingresos por medio de pago, egresos, ganancia y quién debe.
+- **Alumnos:** divisiones, grupos familiares con descuento, becas y exenciones.
+- **Cuotas:** mes entero o pago por clases, con estados calculados (Pagó, Debe, Por vencer, Inactivo, Exento).
+- **Cobrar:** deudores del mes con recordatorio de WhatsApp listo para enviar.
+- **Clases sueltas, gastos fijos y variables, empleados y sueldos por hora con extras.**
+- **Torneos:** inscripciones por categoría o por edad, pagos parciales y cierre.
+- **Resumen anual** y **registro de actividad** (quién cambió qué, con el antes y el después).
+- **Importador** de las planillas originales (hay ejemplos en [`ejemplos/`](ejemplos/)).
+
+## Stack
+
+| Parte | Tecnologías |
+|---|---|
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, React Router, React Hook Form, Zod |
+| Backend | Node.js, Express 5, TypeScript, Prisma, Zod |
+| Base de datos | PostgreSQL |
+| Pruebas | `node:test` contra una base separada |
+
+## Arquitectura
+
+```
+navegador ──► Vercel (web + https + /api) ──► Render (API) ──► Neon (PostgreSQL)
+```
+
+- **Monorepo** con dos paquetes npm independientes: `Frontend/` y `Backend/`.
+- **Despliegue:** Vercel sirve la web y reenvía `/api` al backend en Render, así la sesión queda en el mismo sitio. La demo es un segundo despliegue del mismo código, con su propia base.
+- **Autenticación:** JWT en una cookie `httpOnly` y `SameSite=Strict`. Sin registro público: los usuarios los crea un script.
+- **Roles:** el Administrador accede a todo. El Ayudante gestiona alumnos, clases sueltas, inscripciones y cobros, sin ver gastos, sueldos, ganancias ni configuración.
+- **Auditoría:** cada cambio queda registrado y se conserva 2 años.
+- **Seguridad:** control de `Origin`, tope de intentos de login y de pedidos por IP, cabeceras de seguridad, y el servidor no arranca en producción con una configuración insegura.
+
+## Correrlo localmente
+
+Requisitos: Node.js 24 y un PostgreSQL (por ejemplo, con Docker):
+
+```bash
+docker run -d --name tmr-dev-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=tmr -p 5432:5432 postgres:16
+```
+
+1. Copiar `Backend/.env.example` a `Backend/.env` y completar `DATABASE_URL` y `JWT_SECRET`.
+2. Copiar `Frontend/.env.example` a `Frontend/.env.local`.
+3. Instalar y preparar la base:
+
+```bash
+cd Backend
+npm install
+npx prisma migrate deploy
+npx prisma generate
+cd ../Frontend
+npm install
+```
+
+4. Cargar datos ficticios. El seed **borra la base**: por eso exige `ALLOW_DEMO_SEED=true`, se niega si hay usuarios que no son de la demo y pide confirmación.
+
+```bash
+cd Backend
+ALLOW_DEMO_SEED=true npm run seed:demo                       # Git Bash, macOS o Linux
+# PowerShell: $env:ALLOW_DEMO_SEED="true"; npm run seed:demo; Remove-Item Env:ALLOW_DEMO_SEED
+```
+
+5. Desde la raíz, `npm run dev` levanta el contenedor `tmr-dev-db`, la API y la web (http://localhost:5173).
+
+## Pruebas
+
+```bash
+cd Backend
+npm test
+```
+
+Crea una base `<nombre>_pruebas` en el mismo servidor y corre todo ahí, sin tocar la base de trabajo.
+
+## Publicación
+
+Guía paso a paso en [`PUBLICACION.md`](PUBLICACION.md).
