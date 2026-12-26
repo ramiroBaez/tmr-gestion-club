@@ -1,4 +1,5 @@
 import { FORMATO_PESOS } from './formato.constants';
+import type { Pendiente } from '../types/detalleAlumno';
 import type { Deudor } from '../types/panel';
 
 // Del Excel de torneos (Listas!J5): Argentina = 549 (54 + 9 para celulares).
@@ -27,6 +28,16 @@ export function linkRecordatorioTorneoWhatsApp(alumno: { nombreCompleto: string;
   return linkWhatsApp(
     alumno.telefono,
     `Hola ${nombreDePila(alumno.nombreCompleto)}! Te recuerdo que tenés pendiente la inscripción a ${torneo} (${FORMATO_PESOS.format(saldo)}). ¡Gracias!`,
+  );
+}
+
+// Recordatorio con todo lo que adeuda un alumno, un concepto por renglón (ficha del alumno).
+export function linkRecordatorioDeudaWhatsApp(alumno: { nombreCompleto: string; telefono: string | null }, pendientes: Pendiente[]) {
+  const total = pendientes.reduce((suma, p) => suma + p.monto, 0);
+  const renglones = pendientes.map((p) => `- ${p.detalle}: ${FORMATO_PESOS.format(p.monto)}`).join('\n');
+  return linkWhatsApp(
+    alumno.telefono,
+    `Hola ${nombreDePila(alumno.nombreCompleto)}! Te paso lo que tenés pendiente:\n${renglones}\nTotal: ${FORMATO_PESOS.format(total)}. ¡Gracias!`,
   );
 }
 

@@ -5,6 +5,7 @@ import { Layout } from './components/layout/Layout'
 import { RutaProtegida } from './components/layout/RutaProtegida'
 import { TorneosLayout } from './components/layout/TorneosLayout'
 import { AuthProvider } from './context/AuthContext'
+import { AvisosProvider } from './context/AvisosContext'
 import { ROLES_USUARIO } from './constants/rolUsuario.constants'
 import './index.css'
 import { AlumnosPage } from './pages/AlumnosPage'
@@ -13,22 +14,28 @@ import { CobrarPage } from './pages/CobrarPage'
 import { CobrarTorneosPage } from './pages/CobrarTorneosPage'
 import { ConfiguracionPage } from './pages/ConfiguracionPage'
 import { ActividadPage } from './pages/ActividadPage'
+import { DetalleAlumnoPage } from './pages/DetalleAlumnoPage'
 import { EmpleadosPage } from './pages/EmpleadosPage'
 import { GastosPage } from './pages/GastosPage'
 import { InscripcionesPage } from './pages/InscripcionesPage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { OlvidePasswordPage } from './pages/OlvidePasswordPage'
 import { PagosPage } from './pages/PagosPage'
 import { PanelPage } from './pages/PanelPage'
 import { PanelTorneosPage } from './pages/PanelTorneosPage'
 import { PreciosEdadPage } from './pages/PreciosEdadPage'
+import { RestablecerPasswordPage } from './pages/RestablecerPasswordPage'
 import { ResumenAnualPage } from './pages/ResumenAnualPage'
 import { SueldosPage } from './pages/SueldosPage'
 import { TorneosCerradosPage } from './pages/TorneosCerradosPage'
 import { TorneosPage } from './pages/TorneosPage'
+import { UsuariosPage } from './pages/UsuariosPage'
 
 const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
+  { path: '/olvide-password', element: <OlvidePasswordPage /> },
+  { path: '/restablecer-password', element: <RestablecerPasswordPage /> },
   {
     path: '/',
     element: <RutaProtegida />,
@@ -55,12 +62,14 @@ const router = createBrowserRouter([
           {
             element: <RutaProtegida rolesPermitidos={[ROLES_USUARIO.ADMIN]} />,
             children: [
+              { path: 'alumnos/:id', element: <DetalleAlumnoPage /> },
               { path: 'resumen-anual', element: <ResumenAnualPage /> },
               { path: 'pagos', element: <PagosPage /> },
               { path: 'gastos', element: <GastosPage /> },
               { path: 'sueldos', element: <SueldosPage /> },
               { path: 'empleados', element: <EmpleadosPage /> },
               { path: 'configuracion', element: <ConfiguracionPage /> },
+              { path: 'usuarios', element: <UsuariosPage /> },
               { path: 'actividad', element: <ActividadPage /> },
             ],
           },
@@ -74,7 +83,9 @@ const router = createBrowserRouter([
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthProvider>
-      <RouterProvider router={router} />
+      <AvisosProvider>
+        <RouterProvider router={router} />
+      </AvisosProvider>
     </AuthProvider>
   </StrictMode>,
 )

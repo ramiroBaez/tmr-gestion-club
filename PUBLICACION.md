@@ -58,14 +58,35 @@ npm run importar-excel
 
 # Usuarios reales (contraseña de 10+ caracteres, distinta para cada uno). Repetir por cada persona:
 $env:TMR_PASSWORD = Read-Host "Contraseña"
-npm run crear-usuario -- --usuario <nombre> --rol ADMIN      # o AYUDANTE
+npm run crear-usuario -- --usuario <nombre> --email <email> --rol ADMIN      # o AYUDANTE
 Remove-Item Env:TMR_PASSWORD
 
 # Al terminar, que la terminal deje de apuntar a la base pública:
 Remove-Item Env:DATABASE_URL
 ```
 
+Con el primer Admin alcanza: el resto de las cuentas se crea desde la página **Usuarios y roles**.
+
 Los usuarios de desarrollo (`admin`, `ayudante`) **no** se crean en producción.
+
+### Correo para "Olvidé mi contraseña" (Brevo)
+
+Sin esto la página funciona igual, pero quien pida recuperar la contraseña ve un aviso de que el envío no está activado.
+
+1. Crear una cuenta gratuita en [brevo.com](https://www.brevo.com) (300 correos por día).
+2. **Remitente:** en *Settings → Senders, domains, IPs → Senders*, agregar el email del club y confirmarlo con el
+   código de 6 dígitos que llega. Con un Gmail funciona, pero Brevo reemplaza la dirección visible por una propia y es
+   más fácil que caiga en spam; con dominio propio se autentica el dominio ahí mismo y eso no pasa.
+3. **Clave:** en *Settings → SMTP & API → API keys*, generar una y copiarla (se muestra una sola vez).
+4. **IPs:** en *Settings → Security → Authorized IPs*, desactivar el bloqueo de IPs desconocidas para las API keys: las
+   de Render cambian y, si no, los envíos se cortan.
+5. **Render** → `tmr-backend` → *Environment*: agregar `MAIL_BREVO_API_KEY` (la clave) y `MAIL_FROM_EMAIL` (el
+   remitente confirmado) y guardar. Render no las pide solo en un servicio que ya existe.
+6. En **Usuarios y roles**, cargarle el email a cada cuenta: sin email no hay a dónde mandar el enlace.
+7. Probar con una cuenta propia. Si no llega: spam, después *Transactional → Logs* en Brevo y los *Logs* de Render
+   (buscar "Recuperación de contraseña").
+
+El enlace usa la **primera** URL de `FRONTEND_ORIGIN`.
 
 ## 5. Dominio propio (opcional)
 

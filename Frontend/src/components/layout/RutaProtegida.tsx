@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { CargandoPagina } from '../elements/CargandoPagina';
 import { useAuth } from '../../hooks/useAuth';
 import type { RolUsuario } from '../../constants/rolUsuario.constants';
 
@@ -11,7 +12,7 @@ export function RutaProtegida({ rolesPermitidos }: RutaProtegidaProps) {
   const ubicacion = useLocation();
 
   if (cargando) {
-    return <div className="p-8 text-sm text-gray-500">Cargando…</div>;
+    return <CargandoPagina />;
   }
 
   if (!usuario) {

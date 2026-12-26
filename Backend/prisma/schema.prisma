@@ -19,6 +19,7 @@ enum RolUsuario {
 model Usuario {
   id            String     @id @default(uuid())
   nombreUsuario String     @unique
+  email         String?    @unique // para ingresar; en minúsculas. Null solo en usuarios anteriores a 2026-12-25
   passwordHash  String
   rol           RolUsuario
   activo        Boolean    @default(true)
@@ -26,6 +27,22 @@ model Usuario {
   // Los tokens emitidos antes de esta fecha se rechazan: cambiar la contraseña o desactivar al usuario
   // cierra todas sus sesiones abiertas.
   sesionesDesde DateTime   @default(now())
+
+  recuperaciones RecuperacionPassword[]
+}
+
+// Enlaces de "Olvidé mi contraseña". El token solo viaja en el correo: acá se guarda su hash (SHA-256).
+model RecuperacionPassword {
+  id        String    @id @default(uuid())
+  usuarioId String
+  tokenHash String    @unique
+  venceEn   DateTime
+  usadoEn   DateTime? // usado o anulado
+  creadoEn  DateTime  @default(now())
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId, creadoEn])
 }
 
 model Alumno {

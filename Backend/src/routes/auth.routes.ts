@@ -1,4 +1,4 @@
-import { Router, type CookieOptions } from 'express';
+import { Router, type CookieOptions, type NextFunction, type Request, type Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
@@ -7,12 +7,16 @@ import { esDemo, esProduccion } from '../lib/entorno.js';
 import { LimiteIntentos, minutosParaReintentar } from '../lib/limiteIntentos.js';
 import { requiereAutenticacion } from '../middleware/auth.middleware.js';
 import { ACCIONES_AUDITORIA, anotarAuditoria } from '../lib/auditoria.js';
+import { correoConfigurado } from '../lib/correo.js';
+import { anularEnlaces, restablecerPassword, solicitarRecuperacion } from '../lib/recuperacion.js';
+import { buscarPorIdentificador, emailSchema } from '../lib/usuarios.js';
 import { LARGO_MAXIMO_PASSWORD, problemaConPassword } from '../constants/password.constants.js';
 
 export const authRouter = Router();
 
 const loginSchema = z.object({
-  nombreUsuario: z.string().trim().min(1).max(100),
+  // El email, o el nombre de usuario (el campo conserva su nombre original).
+  nombreUsuario: z.string().trim().min(1).max(200),
   // bcrypt solo usa los primeros 72 bytes; el tope evita cuerpos gigantes.
   password: z.string().min(1).max(200),
 });
@@ -42,13 +46,15 @@ const opcionesCookie = (): CookieOptions => ({
 authRouter.post('/login', async (req, res) => {
   const resultado = loginSchema.safeParse(req.body);
   if (!resultado.success) {
-    res.status(400).json({ error: 'Usuario y contraseña son obligatorios' });
+    res.status(400).json({ error: 'Email y contraseña son obligatorios' });
     return;
   }
 
   const { nombreUsuario, password } = resultado.data;
   const ip = req.ip ?? 'desconocida';
-  const claveUsuario = nombreUsuario.toLowerCase();
+  const usuario = await buscarPorIdentificador(nombreUsuario);
+  // Misma clave se escriba el email o el nombre: si no, cada cuenta tendría el doble de intentos.
+  const claveUsuario = (usuario?.nombreUsuario ?? nombreUsuario).toLowerCase();
   const claveIpUsuario = `${ip}|${claveUsuario}`;
 
   const espera = Math.max(
@@ -64,7 +70,6 @@ authRouter.post('/login', async (req, res) => {
     return;
   }
 
-  const usuario = await prisma.usuario.findUnique({ where: { nombreUsuario } });
   const passwordValida = await bcrypt.compare(password, usuario?.passwordHash ?? HASH_DE_RELLENO);
 
   if (!usuario || !usuario.activo || !passwordValida) {
@@ -99,7 +104,7 @@ authRouter.post('/login', async (req, res) => {
   const token = firmarToken({ usuarioId: usuario.id, rol: usuario.rol });
   res.cookie('token', token, { ...opcionesCookie(), maxAge: SIETE_DIAS_MS });
 
-  res.json({ id: usuario.id, nombreUsuario: usuario.nombreUsuario, rol: usuario.rol });
+  res.json({ id: usuario.id, nombreUsuario: usuario.nombreUsuario, email: usuario.email, rol: usuario.rol });
 });
 
 authRouter.post('/logout', (_req, res) => {
@@ -111,7 +116,7 @@ authRouter.post('/logout', (_req, res) => {
 authRouter.get('/me', requiereAutenticacion, async (req, res) => {
   const usuario = await prisma.usuario.findUnique({
     where: { id: req.usuario!.usuarioId },
-    select: { id: true, nombreUsuario: true, rol: true, activo: true },
+    select: { id: true, nombreUsuario: true, email: true, rol: true, activo: true },
   });
   if (!usuario) {
     res.status(401).json({ error: 'No autenticado' });
@@ -174,6 +179,7 @@ authRouter.post('/cambiar-password', requiereAutenticacion, async (req, res) => 
     where: { id: usuario.id },
     data: { passwordHash: await bcrypt.hash(passwordNueva, 12), sesionesDesde: new Date() },
   });
+  await anularEnlaces(actualizado.id);
   // Este dispositivo sigue con sesión: token nuevo, emitido después del cierre de sesiones.
   res.cookie('token', firmarToken({ usuarioId: actualizado.id, rol: actualizado.rol }), { ...opcionesCookie(), maxAge: SIETE_DIAS_MS });
   anotarAuditoria(res, {
@@ -181,6 +187,87 @@ authRouter.post('/cambiar-password', requiereAutenticacion, async (req, res) => 
     seccion: 'Usuarios',
     registroId: actualizado.id,
     descripcion: `${actualizado.nombreUsuario} cambió su contraseña (se cerraron sus otras sesiones)`,
+    sinDatos: true,
+  });
+  res.status(204).send();
+});
+
+// ---- Olvidé mi contraseña (sin sesión): enlace por correo, sirve 30 minutos y una sola vez ----
+
+// Tope por IP de todos los pedidos, salgan bien o mal.
+function limitarPorIp(maximo: number) {
+  const pedidos = new LimiteIntentos(maximo, QUINCE_MINUTOS);
+  return (req: Request, res: Response, next: NextFunction) => {
+    const ip = req.ip ?? 'desconocida';
+    const espera = pedidos.bloqueadoPor(ip);
+    if (espera > 0) {
+      res.setHeader('Retry-After', String(Math.ceil(espera / 1000)));
+      res.status(429).json({ error: `Demasiados pedidos. Probá de nuevo en ${minutosParaReintentar(espera)} minutos.` });
+      return;
+    }
+    pedidos.registrar(ip);
+    next();
+  };
+}
+
+// En la demo los usuarios son compartidos y sus emails, inventados.
+function bloquearEnDemo(_req: Request, res: Response, next: NextFunction) {
+  if (esDemo()) {
+    res.status(403).json({ error: 'En la demo no se puede recuperar la contraseña' });
+    return;
+  }
+  next();
+}
+
+authRouter.post('/olvide-password', bloquearEnDemo, limitarPorIp(5), (req, res) => {
+  const resultado = z.object({ email: emailSchema }).safeParse(req.body);
+  if (!resultado.success) {
+    res.status(400).json({ error: 'Ingresá un email válido' });
+    return;
+  }
+  if (!correoConfigurado()) {
+    res.status(503).json({ error: 'El envío de correos todavía no está activado. Pedile una contraseña nueva a un administrador.' });
+    return;
+  }
+  const { email } = resultado.data;
+  // Se responde sin esperar y siempre igual: ni el texto ni la demora delatan si el email tiene cuenta.
+  solicitarRecuperacion(email).catch((error: unknown) =>
+    console.error('Recuperación de contraseña:', error instanceof Error ? error.message : error),
+  );
+  anotarAuditoria(res, {
+    accion: ACCIONES_AUDITORIA.PEDIR_RECUPERACION,
+    nombreUsuario: email.slice(0, 50),
+    descripcion: `Se pidió recuperar la contraseña de "${email}"`,
+    sinDatos: true,
+  });
+  res.json({ mensaje: 'Si el email corresponde a una cuenta activa, en unos minutos vas a recibir un enlace para elegir una contraseña nueva.' });
+});
+
+const restablecerSchema = z.object({ token: z.string().min(1).max(200), passwordNueva: z.string().max(LARGO_MAXIMO_PASSWORD) });
+
+authRouter.post('/restablecer-password', bloquearEnDemo, limitarPorIp(10), async (req, res) => {
+  const datos = restablecerSchema.safeParse(req.body);
+  if (!datos.success) {
+    res.status(400).json({ error: 'El enlace o la contraseña no son válidos' });
+    return;
+  }
+  const resultado = await restablecerPassword(datos.data.token, datos.data.passwordNueva);
+  if ('error' in resultado) {
+    res.status(400).json({ error: resultado.error });
+    return;
+  }
+  const { usuario } = resultado;
+  // Quien se bloqueó probando contraseñas puede entrar en el acto con la nueva.
+  const claveUsuario = usuario.nombreUsuario.toLowerCase();
+  fallidosPorIpYUsuario.reiniciar(`${req.ip ?? 'desconocida'}|${claveUsuario}`);
+  fallidosPorUsuario.reiniciar(claveUsuario);
+  anotarAuditoria(res, {
+    accion: ACCIONES_AUDITORIA.RESTABLECER_PASSWORD,
+    seccion: 'Usuarios',
+    usuarioId: usuario.id,
+    nombreUsuario: usuario.nombreUsuario,
+    registroId: usuario.id,
+    descripcion: `${usuario.nombreUsuario} restableció su contraseña con el enlace del correo (se cerraron sus sesiones)`,
     sinDatos: true,
   });
   res.status(204).send();

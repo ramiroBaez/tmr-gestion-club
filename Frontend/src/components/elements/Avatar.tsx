@@ -14,12 +14,12 @@ function iniciales(nombreCompleto: string): string {
   return letras.slice(0, 2).toUpperCase()
 }
 
-export function Avatar({ nombre }: { nombre: string }) {
+export function Avatar({ nombre, grande = false }: { nombre: string; grande?: boolean }) {
   const indice = [...nombre].reduce((suma, letra) => suma + letra.charCodeAt(0), 0) % COLORES.length
   return (
     <span
       aria-hidden
-      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${COLORES[indice]}`}
+      className={`flex shrink-0 items-center justify-center rounded-full font-bold ${grande ? 'h-16 w-16 text-2xl' : 'h-8 w-8 text-xs'} ${COLORES[indice]}`}
     >
       {iniciales(nombre)}
     </span>

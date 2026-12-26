@@ -9,6 +9,7 @@ import { FORMATO_PESOS } from '../constants/formato.constants'
 import { VALORES_MES, type Mes } from '../constants/mes.constants'
 import { ROLES_USUARIO } from '../constants/rolUsuario.constants'
 import { ErrorApi } from '../hooks/apiCliente'
+import { useAvisos } from '../hooks/useAvisos'
 import { useAuth } from '../hooks/useAuth'
 import { useCobros } from '../hooks/useCobros'
 import { useConsulta } from '../hooks/useConsulta'
@@ -82,6 +83,7 @@ function PagosDeHoy({
 // Hoja "Cobrar": elegí el mes y mirá quién te debe (cuota y, aparte, clases sueltas impagas).
 // Desde acá también se registra el pago de la cuota (a veces se le paga directo al Ayudante).
 export function CobrarPage() {
+  const { avisar, confirmar } = useAvisos()
   const { usuario } = useAuth()
   const esAdmin = usuario?.rol === ROLES_USUARIO.ADMIN
   const [mes, setMes] = useState<Mes>(VALORES_MES[new Date().getMonth()])
@@ -96,13 +98,15 @@ export function CobrarPage() {
   async function guardarPago(cuotaId: string, datosPago: Parameters<typeof registrarPago>[1]) {
     await registrarPago(cuotaId, datosPago)
     await recargar()
+    avisar('Pago registrado')
   }
 
   async function confirmarDeshacer(cobro: CobroDelDia) {
-    if (!window.confirm(`¿Deshacer el pago de la cuota de ${cobro.mes} de ${cobro.alumno.nombreCompleto}?`)) return
+    if (!(await confirmar({ titulo: 'Deshacer pago', mensaje: `Se deshace el pago de la cuota de ${cobro.mes} de ${cobro.alumno.nombreCompleto}.`, textoConfirmar: 'Deshacer pago' }))) return
     setErrorAccion(null)
     try {
       await deshacerPago(cobro.cuotaId)
+      avisar('Pago deshecho')
       await recargar()
     } catch (error) {
       setErrorAccion(error instanceof ErrorApi ? error.message : 'No se pudo deshacer el pago')

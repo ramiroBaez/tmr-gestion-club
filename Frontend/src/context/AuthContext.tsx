@@ -5,13 +5,16 @@ import type { RolUsuario } from '../constants/rolUsuario.constants';
 export interface UsuarioAutenticado {
   id: string;
   nombreUsuario: string;
+  email: string | null;
   rol: RolUsuario;
 }
 
 export interface AuthContextValor {
   usuario: UsuarioAutenticado | null;
   cargando: boolean;
-  iniciarSesion: (nombreUsuario: string, password: string) => Promise<void>;
+  // identificador: el email (o el nombre de usuario, en las cuentas anteriores al email).
+  iniciarSesion: (identificador: string, password: string) => Promise<void>;
+  recargarUsuario: () => Promise<void>;
   cerrarSesion: () => Promise<void>;
   // Cierra las sesiones en los otros dispositivos; en este se sigue adentro (el backend manda cookie nueva).
   cambiarPassword: (passwordActual: string, passwordNueva: string) => Promise<void>;
@@ -30,12 +33,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setCargando(false));
   }, []);
 
-  async function iniciarSesion(nombreUsuario: string, password: string) {
+  async function iniciarSesion(identificador: string, password: string) {
     const datos = await apiFetch<UsuarioAutenticado>('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ nombreUsuario, password }),
+      body: JSON.stringify({ nombreUsuario: identificador, password }),
     });
     setUsuario(datos);
+  }
+
+  async function recargarUsuario() {
+    setUsuario(await apiFetch<UsuarioAutenticado>('/api/auth/me'));
   }
 
   async function cambiarPassword(passwordActual: string, passwordNueva: string) {
@@ -51,7 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ usuario, cargando, iniciarSesion, cerrarSesion, cambiarPassword }}>
+    <AuthContext.Provider value={{ usuario, cargando, iniciarSesion, recargarUsuario, cerrarSesion, cambiarPassword }}>
       {children}
     </AuthContext.Provider>
   );

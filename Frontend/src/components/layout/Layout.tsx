@@ -5,7 +5,7 @@ import { Marca } from './Marca'
 import { AvisoDemo } from '../elements/AvisoDemo'
 import { MODO_DEMO } from '../../constants/demo.constants'
 import { CambiarPasswordModal } from '../modals/CambiarPasswordModal'
-import { ROLES_USUARIO, type RolUsuario } from '../../constants/rolUsuario.constants'
+import { NOMBRES_ROL, ROLES_USUARIO, type RolUsuario } from '../../constants/rolUsuario.constants'
 
 interface ItemNavegacion {
   etiqueta: string
@@ -52,6 +52,7 @@ const GRUPOS_NAVEGACION: GrupoNavegacion[] = [
     titulo: 'Sistema',
     items: [
       { etiqueta: 'Configuración', ruta: '/configuracion', icono: 'settings', rolesPermitidos: SOLO_ADMIN },
+      { etiqueta: 'Usuarios y roles', ruta: '/usuarios', icono: 'manage_accounts', rolesPermitidos: SOLO_ADMIN },
       { etiqueta: 'Actividad', ruta: '/actividad', icono: 'history', rolesPermitidos: SOLO_ADMIN },
     ],
   },
@@ -187,7 +188,12 @@ export function Layout() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-white">{usuario?.nombreUsuario}</p>
-              <p className="text-xs text-marino-300">{usuario?.rol === ROLES_USUARIO.ADMIN ? 'Administrador' : 'Ayudante'}</p>
+              {usuario?.email && (
+                <p title={usuario.email} className="truncate text-xs text-marino-200">
+                  {usuario.email}
+                </p>
+              )}
+              <p className="text-xs text-marino-300">{usuario && NOMBRES_ROL[usuario.rol]}</p>
             </div>
             <button
               type="button"

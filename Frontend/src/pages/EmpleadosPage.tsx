@@ -5,6 +5,7 @@ import { PageHeader } from '../components/elements/PageHeader'
 import { Tabla, type ColumnaTabla } from '../components/elements/Tabla'
 import { EmpleadoModal } from '../components/modals/EmpleadoModal'
 import { useEmpleados } from '../hooks/useEmpleados'
+import { useAvisos } from '../hooks/useAvisos'
 import type { Empleado } from '../types/empleado'
 import type { EmpleadoFormInput } from '../types/schemas/empleado.schema'
 import { FORMATO_PESOS } from '../constants/formato.constants'
@@ -12,6 +13,7 @@ import { Cargando, MensajeError } from '../components/elements/EstadoCarga'
 
 export function EmpleadosPage() {
   const { empleados, cargando, error, crearEmpleado, actualizarEmpleado, eliminarEmpleado } = useEmpleados()
+  const { avisar, confirmar } = useAvisos()
   const [modalAbierto, setModalAbierto] = useState(false)
   const [empleadoEnEdicion, setEmpleadoEnEdicion] = useState<Empleado | null>(null)
   const [errorAccion, setErrorAccion] = useState<string | null>(null)
@@ -32,13 +34,15 @@ export function EmpleadosPage() {
     } else {
       await crearEmpleado(datos)
     }
+    avisar('Empleado guardado')
   }
 
   async function confirmarEliminar(empleado: Empleado) {
-    if (!window.confirm(`¿Eliminar a ${empleado.nombre}?`)) return
+    if (!(await confirmar({ titulo: 'Eliminar empleado', mensaje: `Se borra a ${empleado.nombre}.`, textoConfirmar: 'Eliminar' }))) return
     setErrorAccion(null)
     try {
       await eliminarEmpleado(empleado.id)
+      avisar('Empleado eliminado')
     } catch {
       setErrorAccion('No se pudo eliminar el empleado')
     }

@@ -27,6 +27,9 @@ const COLORES_POR_ESTADO: Record<string, string[]> = {
   Borrar: ROJO,
   Ingreso: GRIS,
   'Ingreso fallido': NARANJA,
+  'Cambiar contraseña': AZUL,
+  'Pedir recuperación': AMARILLO,
+  'Restablecer contraseña': AZUL,
   'Registrar pago': VERDE,
   'Deshacer pago': AMARILLO,
 }

@@ -12,6 +12,7 @@ import { InscripcionModal } from '../components/modals/InscripcionModal'
 import { VALORES_ESTADO_INSCRIPCION, type EstadoInscripcion } from '../constants/estadoInscripcion.constants'
 import { FORMATO_PESOS, formatearFecha } from '../constants/formato.constants'
 import { ErrorApi } from '../hooks/apiCliente'
+import { useAvisos } from '../hooks/useAvisos'
 import { useAlumnos } from '../hooks/useAlumnos'
 import { useCategoriasEdad } from '../hooks/useCategoriasEdad'
 import { useInscripciones } from '../hooks/useInscripciones'
@@ -41,6 +42,7 @@ export function InscripcionesPage() {
   const { categorias } = useCategoriasEdad()
   const [filtroTorneo, setFiltroTorneo] = useState('ACTIVOS')
   const [filtroEstado, setFiltroEstado] = useState<EstadoInscripcion | 'TODOS'>('TODOS')
+  const { avisar, confirmar } = useAvisos()
   const [modalAbierto, setModalAbierto] = useState(false)
   const [inscripcionEnEdicion, setInscripcionEnEdicion] = useState<InscripcionConRelaciones | null>(null)
   const [errorAccion, setErrorAccion] = useState<string | null>(null)
@@ -60,13 +62,15 @@ export function InscripcionesPage() {
   async function guardar(datos: InscripcionFormInput) {
     if (inscripcionEnEdicion) await actualizarInscripcion(inscripcionEnEdicion.id, datos)
     else await crearInscripcion(datos)
+    avisar('Inscripción guardada')
   }
 
   async function confirmarEliminar(inscripcion: InscripcionConRelaciones) {
-    if (!window.confirm(`¿Eliminar la inscripción de ${inscripcion.alumno.nombreCompleto} en ${inscripcion.torneo.nombre}?`)) return
+    if (!(await confirmar({ titulo: 'Eliminar inscripción', mensaje: `Se borra la inscripción de ${inscripcion.alumno.nombreCompleto} en ${inscripcion.torneo.nombre}.`, textoConfirmar: 'Eliminar' }))) return
     setErrorAccion(null)
     try {
       await eliminarInscripcion(inscripcion.id)
+      avisar('Inscripción eliminada')
     } catch (error) {
       setErrorAccion(error instanceof ErrorApi ? error.message : 'No se pudo eliminar la inscripción')
     }

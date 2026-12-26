@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { AlumnoModal } from '../components/modals/AlumnoModal'
 import { PageHeader } from '../components/elements/PageHeader'
+import { Avatar } from '../components/elements/Avatar'
 import { Boton } from '../components/elements/Boton'
 import { BotonIcono } from '../components/elements/BotonIcono'
 import { EtiquetaEstado } from '../components/elements/EtiquetaEstado'
@@ -13,6 +15,7 @@ import { ROLES_USUARIO } from '../constants/rolUsuario.constants'
 import { ErrorApi } from '../hooks/apiCliente'
 import { useAlumnos } from '../hooks/useAlumnos'
 import { useAuth } from '../hooks/useAuth'
+import { useAvisos } from '../hooks/useAvisos'
 import type { Alumno } from '../types/alumno'
 import type { AlumnoFormInput } from '../types/schemas/alumno.schema'
 import { Cargando, MensajeError } from '../components/elements/EstadoCarga'
@@ -26,7 +29,9 @@ const TEXTO_VACIO: Record<FiltroActivo, string> = {
 }
 
 export function AlumnosPage() {
+  const { avisar, confirmar } = useAvisos()
   const { usuario } = useAuth()
+  const navigate = useNavigate()
   const { alumnos, cargando, error, crearAlumno, actualizarAlumno, eliminarAlumno } = useAlumnos()
   const [modalAbierto, setModalAbierto] = useState(false)
   const [alumnoEnEdicion, setAlumnoEnEdicion] = useState<Alumno | null>(null)
@@ -57,13 +62,15 @@ export function AlumnosPage() {
     } else {
       await crearAlumno(datos)
     }
+    avisar('Alumno guardado')
   }
 
   async function confirmarEliminar(alumno: Alumno) {
-    if (!window.confirm(`¿Eliminar a ${alumno.nombreCompleto}?`)) return
+    if (!(await confirmar({ titulo: 'Eliminar alumno', mensaje: `Se borra a ${alumno.nombreCompleto} con sus cuotas sin pagar. No se puede deshacer.`, textoConfirmar: 'Eliminar' }))) return
     setErrorAccion(null)
     try {
       await eliminarAlumno(alumno.id)
+      avisar('Alumno eliminado')
     } catch (error) {
       // Ej. 409: tiene cuotas pagadas, clases o inscripciones (se marca inactivo en vez de borrarlo).
       setErrorAccion(error instanceof ErrorApi ? error.message : 'No se pudo eliminar el alumno')
@@ -118,6 +125,13 @@ export function AlumnosPage() {
     alineacion: 'derecha',
     celda: (alumno) => (
       <div className="flex justify-end gap-1">
+        {esAdmin && (
+          <BotonIcono
+            icono="calendar_month"
+            etiqueta={`Ver el año y la deuda de ${alumno.nombreCompleto}`}
+            onClick={() => navigate(`/alumnos/${alumno.id}`)}
+          />
+        )}
         <BotonIcono icono="edit" etiqueta={`Editar a ${alumno.nombreCompleto}`} onClick={() => abrirEdicion(alumno)} />
         <BotonIcono
           icono="delete"
@@ -135,15 +149,29 @@ export function AlumnosPage() {
       encabezado: 'Alumno',
       // Nombre arriba; teléfono, grupo familiar y "Familiar" abajo en chico.
       celda: (alumno) => (
-        <div>
-          <p className="font-medium text-gray-900">{alumno.nombreCompleto}</p>
-          <p className="text-xs text-gray-500">
-            {alumno.telefono || 'Sin teléfono'}
-            {alumno.grupoFamiliar && ` · Grupo ${alumno.grupoFamiliar}`}
-            {alumno.esFamiliar && ' · Familiar'}
-            {alumno.tipoCuota === 'Becada' && ' · Becada'}
-            {alumno.tipoCuota === 'Exenta' && ' · Exenta'}
-          </p>
+        <div className="flex items-center gap-3">
+          <Avatar nombre={alumno.nombreCompleto} />
+          <div className="min-w-0">
+            {/* La ficha muestra cuota y deuda: solo Admin. */}
+            {esAdmin ? (
+              <Link
+                to={`/alumnos/${alumno.id}`}
+                title="Ver el año y la deuda"
+                className="font-medium text-gray-900 underline decoration-gray-300 underline-offset-3 hover:text-brand hover:decoration-brand"
+              >
+                {alumno.nombreCompleto}
+              </Link>
+            ) : (
+              <p className="font-medium text-gray-900">{alumno.nombreCompleto}</p>
+            )}
+            <p className="text-xs font-normal text-gray-500">
+              {alumno.telefono || 'Sin teléfono'}
+              {alumno.grupoFamiliar && ` · Grupo ${alumno.grupoFamiliar}`}
+              {alumno.esFamiliar && ' · Familiar'}
+              {alumno.tipoCuota === 'Becada' && ' · Becada'}
+              {alumno.tipoCuota === 'Exenta' && ' · Exenta'}
+            </p>
+          </div>
         </div>
       ),
       valorOrden: (alumno) => alumno.nombreCompleto,

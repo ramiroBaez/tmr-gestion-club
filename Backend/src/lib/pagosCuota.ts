@@ -4,6 +4,7 @@ import type { ConfiguracionAnualConMeses } from './configuracion.js';
 import { VALORES_MES, type Mes } from '../constants/mes.constants.js';
 import { ESTADOS_PAGO_CUOTA, type EstadoPagoCuota } from '../constants/estadoPagoCuota.constants.js';
 import { TIPOS_CUOTA } from '../constants/tipoCuota.constants.js';
+import { calcularPrecioClaseVigente } from './clasesSueltas.js';
 
 // Lógica de la hoja "Pagos" del Excel (tblPagos).
 
@@ -72,6 +73,24 @@ export function calcularCuotaVigente(
     return cuotaDelMes * (1 - (tarifa.becaPorcentaje ?? 0));
   }
   return cuotaDelMes * (1 - (esFamiliar ? configuracion.descuentoFamiliar : 0));
+}
+
+// Una cuota como la devuelve la API (hoja Cuotas, Cobrar y ficha del alumno), con sus columnas calculadas.
+export function aRespuestaCuota<T extends PagoCuota & { alumno: Pick<Alumno, 'esFamiliar'> }>(
+  cuota: T,
+  configuracion: ConfiguracionAnualConMeses,
+) {
+  const precioClase = calcularPrecioClaseVigente(configuracion, cuota.mes);
+  // Pagada: monto congelado al pagar. Sin pagar: sigue a la Configuración y al descuento actuales.
+  const montoCuota = cuota.pago ? cuota.cuota : calcularCuotaVigente(configuracion, cuota.mes, cuota.alumno.esFamiliar, cuota);
+  return {
+    ...cuota,
+    precioClase, // para calcular el pago por clases en pantalla
+    cuota: montoCuota,
+    cobrado: cuota.pago ? montoCuota : 0,
+    fechaPago: cuota.fechaPago ? cuota.fechaPago.toISOString().slice(0, 10) : null,
+    estado: calcularEstadoPagoCuota(cuota),
+  };
 }
 
 // Columna "Desde" de Alumnos: el mes siguiente al último mes (hasta el actual) en que no estuvo

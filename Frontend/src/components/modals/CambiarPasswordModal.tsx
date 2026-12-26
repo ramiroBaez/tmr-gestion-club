@@ -7,6 +7,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { crearCambiarPasswordSchema, type CambiarPasswordInput } from '../../types/schemas/cambiarPassword.schema'
 import { Boton } from '../elements/Boton'
 import { CampoTexto } from '../elements/CampoTexto'
+import { RequisitoPassword } from '../elements/RequisitoPassword'
 import { ModalBase } from './ModalBase'
 
 interface CambiarPasswordModalProps {
@@ -15,19 +16,6 @@ interface CambiarPasswordModalProps {
 }
 
 const VALORES_VACIOS: CambiarPasswordInput = { passwordActual: '', passwordNueva: '', repetirPassword: '' }
-
-// Requisito con tilde verde cuando se cumple (se actualiza mientras se escribe).
-function Requisito({ cumplido, texto }: { cumplido: boolean; texto: string }) {
-  return (
-    <li className={`flex items-center gap-2 text-sm ${cumplido ? 'text-emerald-700' : 'text-gray-500'}`}>
-      <span aria-hidden className={`material-symbols-outlined text-lg! ${cumplido ? 'text-emerald-600' : 'text-gray-300'}`}>
-        {cumplido ? 'check_circle' : 'radio_button_unchecked'}
-      </span>
-      {texto}
-      <span className="sr-only">{cumplido ? '(cumplido)' : '(falta)'}</span>
-    </li>
-  )
-}
 
 // Cambiar mi contraseña: cada persona pone la suya y solo ella la sabe.
 export function CambiarPasswordModal({ abierto, alCerrar }: CambiarPasswordModalProps) {
@@ -130,7 +118,7 @@ export function CambiarPasswordModal({ abierto, alCerrar }: CambiarPasswordModal
             <p className="mb-2 text-xs font-semibold tracking-wide text-gray-500 uppercase">La contraseña nueva tiene que tener</p>
             <ul className="space-y-1.5">
               {requisitos.map((r) => (
-                <Requisito key={r.texto} {...r} />
+                <RequisitoPassword key={r.texto} {...r} />
               ))}
             </ul>
             <p className="mt-2.5 text-xs text-gray-500">

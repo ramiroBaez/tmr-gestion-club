@@ -16,6 +16,13 @@
   --animate-entrada: entrada 260ms cubic-bezier(0.22, 1, 0.36, 1);
   --animate-brillo: brillo 1.4s ease-in-out infinite;
 
+  --animate-pique: pique 0.5s cubic-bezier(0.2, 0.6, 0.4, 1) infinite alternate;
+
+  @keyframes pique {
+    to {
+      transform: translateY(-2.5rem);
+    }
+  }
   @keyframes entrada {
     from {
       opacity: 0;

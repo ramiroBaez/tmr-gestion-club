@@ -34,6 +34,12 @@ services:
       # Connection string de Neon (con sslmode=require). Se carga en el panel de Render.
       - key: DATABASE_URL
         sync: false
+      # Correo de "Olvidé mi contraseña" (Brevo, ver PUBLICACION.md). En un servicio que ya existe, Render no los
+      # pide solo: se agregan a mano en Environment.
+      - key: MAIL_BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM_EMAIL
+        sync: false
       # URL pública del frontend, con https (ej. https://tmr.vercel.app o el dominio propio). Varias: separadas por coma.
       - key: FRONTEND_ORIGIN
         sync: false

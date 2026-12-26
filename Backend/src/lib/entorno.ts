@@ -35,6 +35,10 @@ export function validarEntorno(): void {
     const origenesInseguros = origenesPermitidos().filter((origen) => !origen.startsWith('https://'));
     if (origenesInseguros.length > 0) problemas.push(`FRONTEND_ORIGIN debe usar https: ${origenesInseguros.join(', ')}`);
     if (process.env.AUTH_DESACTIVADA === 'true') problemas.push('AUTH_DESACTIVADA=true no se permite en producción');
+    // No impide arrancar: sin correo solo deja de andar "Olvidé mi contraseña".
+    if (!esDemo() && (!process.env.MAIL_BREVO_API_KEY || !process.env.MAIL_FROM_EMAIL)) {
+      console.warn('⚠️  Faltan MAIL_BREVO_API_KEY o MAIL_FROM_EMAIL: "Olvidé mi contraseña" no puede mandar correos.');
+    }
   } else if (process.env.NODE_ENV !== 'development' && process.env.NODE_ENV !== 'test') {
     console.warn('⚠️  NODE_ENV no está definido: se usa la configuración de desarrollo. En el servidor público definí NODE_ENV=production.');
   }

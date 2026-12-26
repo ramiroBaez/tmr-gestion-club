@@ -53,6 +53,10 @@ const RUTAS: [string, string, boolean][] = [
   ['DELETE', '/api/inscripciones/x', false], // ídem
   ['GET', '/api/auditoria', false],
   ['GET', '/api/auditoria/filtros', false],
+  ['GET', '/api/usuarios', false],
+  ['POST', '/api/usuarios', false],
+  ['PUT', '/api/usuarios/x', false],
+  ['GET', '/api/alumnos/x/detalle', false], // cuota y deuda: solo el Admin
 ];
 
 async function llamar(cliente: Cliente, metodo: string, ruta: string) {

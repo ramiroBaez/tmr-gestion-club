@@ -92,7 +92,7 @@ const diaDe = (indiceMes: number, desde = 1, hasta = 20) => {
 const enDias = (dias: number) => new Date(Date.UTC(anio, mesHoy, hoy.getDate() + dias));
 
 for (const { nombreUsuario, password, rol } of USUARIOS_DEMO) {
-  await prisma.usuario.create({ data: { nombreUsuario, rol, passwordHash: await bcrypt.hash(password, 12) } });
+  await prisma.usuario.create({ data: { nombreUsuario, email: `${nombreUsuario}@example.com`, rol, passwordHash: await bcrypt.hash(password, 12) } });
 }
 
 // Configuración: la cuota y la clase suelta suben a mitad de año.

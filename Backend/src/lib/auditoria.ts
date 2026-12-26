@@ -19,6 +19,8 @@ export const ACCIONES_AUDITORIA = {
   REGISTRAR_PAGO: 'Registrar pago',
   DESHACER_PAGO: 'Deshacer pago',
   CAMBIAR_PASSWORD: 'Cambiar contraseña',
+  PEDIR_RECUPERACION: 'Pedir recuperación',
+  RESTABLECER_PASSWORD: 'Restablecer contraseña',
 } as const;
 
 export interface DetalleAuditoria {
@@ -45,6 +47,7 @@ const SECCIONES: Record<string, string> = {
   configuracion: 'Configuración',
   torneos: 'Torneos',
   inscripciones: 'Inscripciones',
+  usuarios: 'Usuarios',
 };
 
 const ACCION_POR_METODO: Record<string, string> = {

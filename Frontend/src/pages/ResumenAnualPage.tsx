@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { GraficoAnual } from '../components/cards/GraficoAnual'
 import { CLASE_CAMPO_FILTRO, Filtro } from '../components/elements/Filtro'
 import { PageHeader } from '../components/elements/PageHeader'
 import { Tabla, type ColumnaTabla } from '../components/elements/Tabla'
@@ -80,6 +81,7 @@ export function ResumenAnualPage() {
       {cargando && !resumen && <Cargando />}
       {error && <MensajeError mensaje={error} />}
 
+      {resumen && <GraficoAnual meses={resumen.meses} />}
       {resumen && (
         <Tabla
           simple

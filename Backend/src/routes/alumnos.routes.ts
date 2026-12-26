@@ -16,6 +16,7 @@ import {
 } from '../lib/pagosCuota.js';
 import { TIPOS_CUOTA, VALORES_TIPO_CUOTA } from '../constants/tipoCuota.constants.js';
 import { calcularDeudasPorAlumno } from '../lib/deudasAlumno.js';
+import { obtenerDetalleAlumno } from '../lib/detalleAlumno.js';
 
 // Recurso de referencia: el resto de las entidades siguen este mismo patrón
 // (router + zod + requiereAutenticacion/requiereRol).
@@ -112,6 +113,27 @@ alumnosRouter.get('/:id', async (req, res) => {
   }
   const [conCalculos] = await conDerivados([alumno]);
   res.json(segunRol(conCalculos, req.usuario?.rol));
+});
+
+// Ficha del alumno: el año completo y todo lo que adeuda. Solo Admin: el Ayudante no ve la cuota ni la deuda.
+alumnosRouter.get('/:id/detalle', requiereRol('ADMIN'), async (req, res) => {
+  const anio = req.query.anio === undefined ? undefined : Number(req.query.anio);
+  if (anio !== undefined && !Number.isInteger(anio)) {
+    res.status(400).json({ error: 'Año inválido' });
+    return;
+  }
+  const alumno = await prisma.alumno.findUnique({ where: { id: String(req.params.id) } });
+  if (!alumno) {
+    res.status(404).json({ error: 'Alumno no encontrado' });
+    return;
+  }
+  const detalle = await obtenerDetalleAlumno(alumno, anio);
+  if (!detalle) {
+    res.status(404).json({ error: 'El alumno no tiene movimientos en ese año' });
+    return;
+  }
+  const [conCalculos] = await conDerivados([alumno]);
+  res.json({ alumno: conCalculos, ...detalle });
 });
 
 alumnosRouter.post('/', async (req, res) => {

@@ -14,7 +14,7 @@ import { ElegirFormaPago } from '../elements/ElegirFormaPago'
 import { ModalBase } from './ModalBase'
 
 interface RegistrarPagoModalProps {
-  deudor: Deudor | null // null = cerrado
+  deudor: Pick<Deudor, 'alumno' | 'cuotaId' | 'debeCuota' | 'debeClases' | 'precioClase'> | null // null = cerrado
   mes: string
   alCerrar: () => void
   alGuardar: (cuotaId: string, datos: RegistrarPagoInput) => Promise<void>

@@ -12,6 +12,7 @@ import { resumenesRouter } from './resumenes.routes.js';
 import { torneosRouter } from './torneos.routes.js';
 import { inscripcionesRouter } from './inscripciones.routes.js';
 import { auditoriaRouter } from './auditoria.routes.js';
+import { usuariosRouter } from './usuarios.routes.js';
 
 export const apiRouter = Router();
 
@@ -28,6 +29,7 @@ apiRouter.use('/resumenes', resumenesRouter);
 apiRouter.use('/torneos', torneosRouter);
 apiRouter.use('/inscripciones', inscripcionesRouter);
 apiRouter.use('/auditoria', auditoriaRouter);
+apiRouter.use('/usuarios', usuariosRouter);
 
 // Cualquier otra ruta bajo /api: 404 en JSON (y no la página HTML por defecto de Express).
 apiRouter.use((_req, res) => {

@@ -1,10 +1,10 @@
 // Uso:
-//   Crear o cambiar contraseña: npm run crear-usuario -- --usuario entrenador --password "una-clave-larga" --rol ADMIN
+//   Crear o cambiar contraseña: npm run crear-usuario -- --usuario entrenador --password "una-clave-larga" --rol ADMIN --email persona@ejemplo.com
 //   Sin que la contraseña quede en el historial de la terminal (recomendado), en PowerShell:
 //     $env:TMR_PASSWORD = Read-Host "Contraseña"; npm run crear-usuario -- --usuario entrenador --rol ADMIN; Remove-Item Env:TMR_PASSWORD
 //   Desactivar (cierra sus sesiones): npm run crear-usuario -- --usuario entrenador --desactivar
 //   Reactivar:                        npm run crear-usuario -- --usuario entrenador --activar
-// No hay alta pública de usuarios: los crea quien administra el sistema con este script.
+// No hay alta pública: este script crea el primer Admin; el resto se crea desde la página "Usuarios y roles".
 try {
   process.loadEnvFile();
 } catch {
@@ -15,6 +15,7 @@ const { prisma } = await import('../lib/prisma.js');
 const bcrypt = (await import('bcryptjs')).default;
 // Mismos requisitos que el cambio de contraseña desde la página.
 const { problemaConPassword } = await import('../constants/password.constants.js');
+const { conflictoDeDatos, emailSchema } = await import('../lib/usuarios.js');
 
 function leerArgumento(nombre: string): string | undefined {
   const indice = process.argv.indexOf(`--${nombre}`);
@@ -30,7 +31,7 @@ function salirConError(mensaje: string): never {
 const nombreUsuario = leerArgumento('usuario')?.trim();
 if (!nombreUsuario) {
   salirConError(
-    'Uso: npm run crear-usuario -- --usuario <nombre> --password <clave> --rol <ADMIN|AYUDANTE>\n' +
+    'Uso: npm run crear-usuario -- --usuario <nombre> --password <clave> --rol <ADMIN|AYUDANTE> [--email <email>]\n' +
       '     npm run crear-usuario -- --usuario <nombre> --desactivar | --activar',
   );
 }
@@ -54,18 +55,27 @@ const password = leerArgumento('password') ?? process.env.TMR_PASSWORD;
 const rol = leerArgumento('rol');
 
 if (!password || (rol !== 'ADMIN' && rol !== 'AYUDANTE')) {
-  salirConError('Uso: npm run crear-usuario -- --usuario <nombre> --password <clave> --rol <ADMIN|AYUDANTE>');
+  salirConError('Uso: npm run crear-usuario -- --usuario <nombre> --password <clave> --rol <ADMIN|AYUDANTE> [--email <email>]');
 }
 const problema = problemaConPassword(password, nombreUsuario);
 if (problema) salirConError(problema);
+
+// --email es opcional: sin él, un usuario existente conserva el que tenía.
+const emailEscrito = leerArgumento('email');
+const emailValidado = emailEscrito === undefined ? undefined : emailSchema.safeParse(emailEscrito);
+if (emailValidado && !emailValidado.success) salirConError('El email no es válido.');
+const email = emailValidado?.data;
+const existente = await prisma.usuario.findUnique({ where: { nombreUsuario } });
+const conflicto = await conflictoDeDatos({ nombreUsuario, email }, existente?.id);
+if (conflicto) salirConError(`${conflicto}.`);
 
 const passwordHash = await bcrypt.hash(password, 12);
 
 // Al cambiar la contraseña se cierran todas las sesiones abiertas de ese usuario.
 const usuario = await prisma.usuario.upsert({
   where: { nombreUsuario },
-  update: { passwordHash, rol, activo: true, sesionesDesde: new Date() },
-  create: { nombreUsuario, passwordHash, rol },
+  update: { passwordHash, rol, email, activo: true, sesionesDesde: new Date() },
+  create: { nombreUsuario, passwordHash, rol, email },
 });
 
 console.log(`Usuario "${usuario.nombreUsuario}" (${usuario.rol}) listo.`);

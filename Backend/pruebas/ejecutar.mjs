@@ -28,6 +28,9 @@ const entorno = {
   JWT_SECRET: 'secreto-solo-para-pruebas',
   AUTH_DESACTIVADA: 'false',
   NODE_ENV: 'test',
+  // Las pruebas nunca mandan correos de verdad.
+  MAIL_BREVO_API_KEY: '',
+  MAIL_MAILPIT_URL: '',
 };
 const correr = (comando, env = entorno) => {
   const resultado = spawnSync(comando, { stdio: 'inherit', shell: true, env });

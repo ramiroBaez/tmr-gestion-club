@@ -10,6 +10,7 @@ import { FORMATO_PESOS, formatearFecha } from '../constants/formato.constants'
 import { ROLES_USUARIO } from '../constants/rolUsuario.constants'
 import { TIPOS_INSCRIPCION_TORNEO } from '../constants/tipoInscripcionTorneo.constants'
 import { ErrorApi } from '../hooks/apiCliente'
+import { useAvisos } from '../hooks/useAvisos'
 import { useAuth } from '../hooks/useAuth'
 import { useTorneos } from '../hooks/useTorneos'
 import type { TorneoConResumen } from '../types/torneo'
@@ -21,6 +22,7 @@ export function TorneosPage() {
   const { usuario } = useAuth()
   const esAdmin = usuario?.rol === ROLES_USUARIO.ADMIN
   const { torneos, cargando, error, crearTorneo, actualizarTorneo, eliminarTorneo } = useTorneos()
+  const { avisar, confirmar } = useAvisos()
   const [modalAbierto, setModalAbierto] = useState(false)
   const [torneoEnEdicion, setTorneoEnEdicion] = useState<TorneoConResumen | null>(null)
   const [errorAccion, setErrorAccion] = useState<string | null>(null)
@@ -33,13 +35,15 @@ export function TorneosPage() {
   async function guardar(datos: TorneoFormInput) {
     if (torneoEnEdicion) await actualizarTorneo(torneoEnEdicion.id, datos)
     else await crearTorneo(datos)
+    avisar('Torneo guardado')
   }
 
   async function confirmarEliminar(torneo: TorneoConResumen) {
-    if (!window.confirm(`¿Eliminar el torneo "${torneo.nombre}" y sus inscripciones sin pagos?`)) return
+    if (!(await confirmar({ titulo: 'Eliminar torneo', mensaje: `Se borra el torneo "${torneo.nombre}" y sus inscripciones sin pagos.`, textoConfirmar: 'Eliminar' }))) return
     setErrorAccion(null)
     try {
       await eliminarTorneo(torneo.id)
+      avisar('Torneo eliminado')
     } catch (error) {
       setErrorAccion(error instanceof ErrorApi ? error.message : 'No se pudo eliminar el torneo')
     }

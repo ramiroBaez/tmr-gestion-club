@@ -10,6 +10,7 @@ import { GastoFijoModal } from '../components/modals/GastoFijoModal'
 import { GastoModal } from '../components/modals/GastoModal'
 import { VALORES_MES, type Mes } from '../constants/mes.constants'
 import { useConfiguracion } from '../hooks/useConfiguracion'
+import { useAvisos } from '../hooks/useAvisos'
 import { useGastos } from '../hooks/useGastos'
 import { useGastosFijos } from '../hooks/useGastosFijos'
 import { ErrorApi } from '../hooks/apiCliente'
@@ -29,6 +30,7 @@ export function GastosPage() {
   const { gastosFijos, crearGastoFijo, actualizarGastoFijo, eliminarGastoFijo, recargar: recargarFijos } = useGastosFijos()
   const { configuracion, recargar: recargarConfiguracion } = useConfiguracion()
   const [mes, setMes] = useState<Mes>(MES_ACTUAL)
+  const { avisar, confirmar } = useAvisos()
   const [modalAbierto, setModalAbierto] = useState(false)
   const [gastoEnEdicion, setGastoEnEdicion] = useState<Gasto | null>(null)
   const [modalFijoAbierto, setModalFijoAbierto] = useState(false)
@@ -64,13 +66,15 @@ export function GastosPage() {
     }
     // Una categoría nueva queda en el catálogo de Configuración: se recarga para sugerirla.
     if (!categorias.includes(datos.categoria)) await recargarConfiguracion()
+    avisar('Gasto guardado')
   }
 
   async function confirmarEliminar(gasto: Gasto) {
-    if (!window.confirm(`¿Eliminar el gasto "${gasto.categoria}" de ${formatearFecha(gasto.fecha)}?`)) return
+    if (!(await confirmar({ titulo: 'Eliminar gasto', mensaje: `Se borra el gasto "${gasto.categoria}" de ${formatearFecha(gasto.fecha)}.`, textoConfirmar: 'Eliminar' }))) return
     setErrorAccion(null)
     try {
       await eliminarGasto(gasto.id)
+      avisar('Gasto eliminado')
     } catch {
       setErrorAccion('No se pudo eliminar el gasto')
     }
@@ -88,14 +92,23 @@ export function GastosPage() {
     // Los gastos del mes se generaron/cambiaron en el servidor.
     await recargarGastos()
     if (!categorias.includes(datos.categoria)) await recargarConfiguracion()
+    avisar('Gasto fijo guardado')
   }
 
   async function confirmarEliminarFijo(fijo: GastoFijo) {
-    if (!window.confirm(`¿Borrar el gasto fijo "${fijo.categoria}"? Los meses ya cargados quedan como gastos comunes y se quitan los siguientes que no hayas editado.`)) return
+    if (
+      !(await confirmar({
+        titulo: 'Borrar gasto fijo',
+        mensaje: `Se borra el gasto fijo "${fijo.categoria}". Los meses ya cargados quedan como gastos comunes y se quitan los siguientes que no hayas editado.`,
+        textoConfirmar: 'Borrar',
+      }))
+    )
+      return
     setErrorAccion(null)
     try {
       await eliminarGastoFijo(fijo.id)
       await recargarGastos()
+      avisar('Gasto fijo borrado')
     } catch (error) {
       setErrorAccion(error instanceof ErrorApi ? error.message : 'No se pudo borrar el gasto fijo')
     }

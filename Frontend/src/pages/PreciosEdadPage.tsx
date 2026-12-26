@@ -11,6 +11,7 @@ import { ROLES_USUARIO } from '../constants/rolUsuario.constants'
 import { TIPOS_INSCRIPCION_TORNEO } from '../constants/tipoInscripcionTorneo.constants'
 import { ErrorApi } from '../hooks/apiCliente'
 import { useAuth } from '../hooks/useAuth'
+import { useAvisos } from '../hooks/useAvisos'
 import { useCategoriasEdad } from '../hooks/useCategoriasEdad'
 import { usePreciosEdad } from '../hooks/usePreciosEdad'
 import { useTorneos } from '../hooks/useTorneos'
@@ -26,6 +27,7 @@ export function PreciosEdadPage() {
   const { torneos } = useTorneos()
   const { categorias, guardarCategorias } = useCategoriasEdad()
   const [filtroTorneo, setFiltroTorneo] = useState('TODOS')
+  const { confirmar } = useAvisos()
   const [modalAbierto, setModalAbierto] = useState(false)
   const [precioEnEdicion, setPrecioEnEdicion] = useState<PrecioPorEdadConTorneo | null>(null)
   const [errorAccion, setErrorAccion] = useState<string | null>(null)
@@ -98,8 +100,8 @@ export function PreciosEdadPage() {
             icono="delete"
             etiqueta="Eliminar"
             variante="peligro"
-            onClick={() => {
-              if (window.confirm(`¿Eliminar el precio de ${precio.categoriaEdad}?`))
+            onClick={async () => {
+              if (await confirmar({ titulo: 'Eliminar precio', mensaje: `Se borra el precio de ${precio.categoriaEdad}.`, textoConfirmar: 'Eliminar' }))
                 ejecutar(() => eliminarPrecio(precio.id), 'No se pudo eliminar el precio')
             }}
           />

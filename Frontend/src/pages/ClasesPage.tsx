@@ -11,6 +11,7 @@ import { VALORES_ESTADO_PAGO_CLASE, type EstadoPagoClase } from '../constants/es
 import { FORMATO_PESOS, formatearFecha } from '../constants/formato.constants'
 import { VALORES_MES, type Mes } from '../constants/mes.constants'
 import { ErrorApi } from '../hooks/apiCliente'
+import { useAvisos } from '../hooks/useAvisos'
 import { useAlumnos } from '../hooks/useAlumnos'
 import { useClasesSueltas } from '../hooks/useClasesSueltas'
 import type { ClaseSueltaConAlumno } from '../types/claseSuelta'
@@ -23,6 +24,7 @@ export function ClasesPage() {
   const [anioElegido, setAnioElegido] = useState<number | null>(null)
   const [textoAnio, setTextoAnio] = useState('')
   const { anio, clases, cargando, error, crearClase, actualizarClase, eliminarClase } = useClasesSueltas(anioElegido)
+  const { avisar, confirmar } = useAvisos()
   const { usuario } = useAuth()
   // Decisión del usuario (2026-10-15): solo el Admin borra.
   const esAdmin = usuario?.rol === ROLES_USUARIO.ADMIN
@@ -54,13 +56,15 @@ export function ClasesPage() {
     } else {
       await crearClase(datos)
     }
+    avisar('Clase guardada')
   }
 
   async function confirmarEliminar(clase: ClaseSueltaConAlumno) {
-    if (!window.confirm(`¿Eliminar la clase de ${clase.alumno.nombreCompleto} del ${formatearFecha(clase.fecha)}?`)) return
+    if (!(await confirmar({ titulo: 'Eliminar clase', mensaje: `Se borra la clase de ${clase.alumno.nombreCompleto} del ${formatearFecha(clase.fecha)}.`, textoConfirmar: 'Eliminar' }))) return
     setErrorAccion(null)
     try {
       await eliminarClase(clase.id)
+      avisar('Clase eliminada')
     } catch (error) {
       setErrorAccion(error instanceof ErrorApi ? error.message : 'No se pudo eliminar la clase')
     }

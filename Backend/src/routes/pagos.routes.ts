@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import type { Alumno, PagoCuota } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { requiereAutenticacion, requiereRol } from '../middleware/auth.middleware.js';
 import { ACCIONES_AUDITORIA, anotarAuditoria } from '../lib/auditoria.js';
@@ -8,12 +7,11 @@ import { FORMATO_PESOS } from '../constants/formato.constants.js';
 import {
   obtenerConfiguracionAnual,
   obtenerConfiguracionGeneral,
-  type ConfiguracionAnualConMeses,
 } from '../lib/configuracion.js';
 import {
+  aRespuestaCuota,
   calcularActivoEseMes,
   calcularCuotaVigente,
-  calcularEstadoPagoCuota,
   generarCuotasDelAnio,
   indiceMes,
 } from '../lib/pagosCuota.js';
@@ -39,23 +37,7 @@ const pagoCuotaActualizarSchema = z
     path: ['medioDePago'],
   });
 
-type CuotaConAlumno = PagoCuota & { alumno: Pick<Alumno, 'id' | 'nombreCompleto' | 'telefono' | 'esFamiliar'> };
-
 const incluirAlumno = { alumno: { select: { id: true, nombreCompleto: true, telefono: true, esFamiliar: true } } };
-
-function aRespuesta(cuota: CuotaConAlumno, configuracion: ConfiguracionAnualConMeses) {
-  const precioClase = calcularPrecioClaseVigente(configuracion, cuota.mes);
-  // Pagada: monto congelado al pagar. Sin pagar: sigue a la Configuración y al descuento actuales.
-  const montoCuota = cuota.pago ? cuota.cuota : calcularCuotaVigente(configuracion, cuota.mes, cuota.alumno.esFamiliar, cuota);
-  return {
-    ...cuota,
-    precioClase, // para calcular el pago por clases en pantalla
-    cuota: montoCuota,
-    cobrado: cuota.pago ? montoCuota : 0,
-    fechaPago: cuota.fechaPago ? cuota.fechaPago.toISOString().slice(0, 10) : null,
-    estado: calcularEstadoPagoCuota(cuota),
-  };
-}
 
 type CambioCuota = z.infer<typeof pagoCuotaActualizarSchema>;
 
@@ -227,7 +209,7 @@ pagosRouter.post('/:id/registrar-pago', requiereAutenticacion, async (req, res) 
     noVino: existente.noVino,
   });
   anotarAuditoria(res, { accion: ACCIONES_AUDITORIA.REGISTRAR_PAGO, registroId: cuota.id, antes, despues, descripcion });
-  res.json(aRespuesta(cuota, configuracion));
+  res.json(aRespuestaCuota(cuota, configuracion));
 });
 
 pagosRouter.post('/:id/deshacer-pago', requiereAutenticacion, async (req, res) => {
@@ -252,7 +234,7 @@ pagosRouter.post('/:id/deshacer-pago', requiereAutenticacion, async (req, res) =
     noVino: existente.noVino,
   });
   anotarAuditoria(res, { accion: ACCIONES_AUDITORIA.DESHACER_PAGO, registroId: cuota.id, antes, despues, descripcion });
-  res.json(aRespuesta(cuota, configuracion));
+  res.json(aRespuestaCuota(cuota, configuracion));
 });
 
 // Cuotas son ADMIN-only incluso para lectura (ver permisos por rol en el README).
@@ -275,7 +257,7 @@ pagosRouter.get('/', async (req, res) => {
     (a, b) => a.alumno.nombreCompleto.localeCompare(b.alumno.nombreCompleto, 'es') || indiceMes(a.mes) - indiceMes(b.mes),
   );
 
-  res.json({ anio, cuotas: cuotas.map((c) => aRespuesta(c, configuracion)) });
+  res.json({ anio, cuotas: cuotas.map((c) => aRespuestaCuota(c, configuracion)) });
 });
 
 pagosRouter.put('/:id', async (req, res) => {
@@ -310,5 +292,5 @@ pagosRouter.put('/:id', async (req, res) => {
         ? ACCIONES_AUDITORIA.DESHACER_PAGO
         : undefined;
   anotarAuditoria(res, { accion, registroId: cuota.id, antes, despues, descripcion });
-  res.json(aRespuesta(cuota, configuracion));
+  res.json(aRespuestaCuota(cuota, configuracion));
 });
