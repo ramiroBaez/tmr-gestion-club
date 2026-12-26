@@ -19,7 +19,7 @@ export const PERMISOS_POR_ROL: PermisoDeRol[] = [
   { seccion: 'Clases sueltas', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: 'Cargar, editar y cobrar, sin borrar' } },
   { seccion: 'Inscripciones a torneos', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: 'Cargar, editar y cobrar, sin borrar' } },
   { seccion: 'Torneos y precios por edad', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: 'Solo ver' } },
-  { seccion: 'Resumen anual', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: null } },
+  { seccion: 'Resumen anual y bajar a Excel', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: null } },
   { seccion: 'Gastos, sueldos y empleados', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: null } },
   { seccion: 'Configuración y recordatorios por mail', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: null } },
   { seccion: 'Usuarios y roles', permisos: { ADMIN: TODO, JEFE: null, AYUDANTE: null } },

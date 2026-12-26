@@ -39,3 +39,27 @@ export async function apiFetch<T>(ruta: string, opciones: RequestInit = {}): Pro
 
   return respuesta.json() as Promise<T>;
 }
+
+// Pide un archivo a la API y lo guarda como una descarga común del navegador.
+export async function descargarArchivo(ruta: string, cuerpo: unknown, nombreArchivo: string): Promise<void> {
+  const respuesta = await fetch(`${URL_BASE_API}${ruta}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(cuerpo),
+  });
+  if (!respuesta.ok) {
+    const error = await respuesta.json().catch(() => ({}));
+    throw new ErrorApi(respuesta.status, mensajeDeError(error.error));
+  }
+
+  const url = URL.createObjectURL(await respuesta.blob());
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.download = nombreArchivo;
+  document.body.append(enlace);
+  enlace.click();
+  enlace.remove();
+  // Con margen: si se libera enseguida, algunos navegadores cortan la descarga.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}

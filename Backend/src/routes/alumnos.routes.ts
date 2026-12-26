@@ -7,16 +7,14 @@ import { ROLES_GESTION, esRolDeGestion } from '../constants/rolUsuario.constants
 import { anotarAuditoria } from '../lib/auditoria.js';
 import { VALORES_MES } from '../constants/mes.constants.js';
 import { VALORES_CATEGORIA_DIVISION_ALUMNO } from '../constants/categoriaDivisionAlumno.constants.js';
-import { obtenerConfiguracionAnual, obtenerConfiguracionGeneral, obtenerMesActual } from '../lib/configuracion.js';
+import { obtenerConfiguracionGeneral } from '../lib/configuracion.js';
+import { conDerivados } from '../lib/alumnos.js';
 import {
-  calcularCuotaVigente,
-  calcularDesde,
   generarCuotasDelAnio,
   sincronizarActivoEseMes,
   sincronizarTarifaCuotas,
 } from '../lib/pagosCuota.js';
 import { TIPOS_CUOTA, VALORES_TIPO_CUOTA } from '../constants/tipoCuota.constants.js';
-import { calcularDeudasPorAlumno } from '../lib/deudasAlumno.js';
 import { borrarCuentasSinAlumnos } from '../lib/portal.js';
 import { obtenerDetalleAlumno } from '../lib/detalleAlumno.js';
 
@@ -63,30 +61,6 @@ function normalizarTarifa<T extends { tipoCuota?: string; becaMonto?: number | n
 const tarifaValida = (d: { tipoCuota?: string; becaMonto?: number | null; becaPorcentaje?: number | null }) =>
   d.tipoCuota !== TIPOS_CUOTA.BECADA || (d.becaMonto != null) !== (d.becaPorcentaje != null);
 const MENSAJE_TARIFA = { message: 'Una cuota becada necesita un monto fijo o un porcentaje de descuento (uno solo)', path: ['becaMonto'] };
-
-// Columnas calculadas de las hojas Alumnos de los dos Excels: "Desde" y "Cuota actual" (sobre el
-// año activo), torneos anotados/pagados y la deuda separada por concepto (ver lib/deudasAlumno.ts).
-async function conDerivados<T extends Alumno>(alumnos: T[]) {
-  const deudas = await calcularDeudasPorAlumno(alumnos.map((a) => a.id));
-  const { anioActivo } = await obtenerConfiguracionGeneral();
-  const configuracion = await obtenerConfiguracionAnual(anioActivo);
-  const mesActual = obtenerMesActual();
-  const cuotas = await prisma.pagoCuota.findMany({
-    where: { anio: anioActivo, alumnoId: { in: alumnos.map((a) => a.id) } },
-    select: { alumnoId: true, mes: true, activoEseMes: true },
-  });
-
-  return alumnos.map((alumno) => ({
-    ...alumno,
-    desde: calcularDesde(
-      alumno,
-      cuotas.filter((c) => c.alumnoId === alumno.id),
-      anioActivo,
-    ),
-    cuotaActual: calcularCuotaVigente(configuracion, mesActual, alumno.esFamiliar, alumno),
-    ...deudas.get(alumno.id)!,
-  }));
-}
 
 alumnosRouter.use(requiereAutenticacion);
 
