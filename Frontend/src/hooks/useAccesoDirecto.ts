@@ -14,9 +14,9 @@ const actualizar = (nuevo: EventoInstalar | null) => {
   evento = nuevo;
   oyentes.forEach((avisar) => avisar());
 };
-// Se escucha desde que carga la página: el evento puede llegar antes de que se dibuje el portal.
+// Se escucha desde que carga la página: el evento puede llegar antes de que se dibuje la página.
 window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault(); // el botón lo muestra el portal
+  e.preventDefault(); // el botón lo muestra la página
   actualizar(e as EventoInstalar);
 });
 window.addEventListener('appinstalled', () => actualizar(null));
@@ -35,7 +35,7 @@ function modoActual(): ModoInstalar {
   return /Android/.test(navigator.userAgent) ? 'android' : null;
 }
 
-export function useInstalarPortal() {
+export function useAccesoDirecto() {
   const modo = useSyncExternalStore(suscribir, modoActual);
   async function instalar() {
     const actual = evento;
@@ -45,14 +45,17 @@ export function useInstalarPortal() {
   return { modo, instalar };
 }
 
-// El manifiesto se enlaza solo mientras se está en el portal: así el acceso directo abre /portal, y las páginas
-// del club no se ofrecen para instalar.
-export function useManifiestoPortal() {
+// Cada parte tiene su manifiesto y se enlaza solo mientras se está en ella: así el acceso directo del alumno abre
+// /portal y el del club abre la gestión.
+export function useManifiesto(archivo: '/portal.webmanifest' | '/gestion.webmanifest') {
   useEffect(() => {
     const enlace = document.createElement('link');
     enlace.rel = 'manifest';
-    enlace.href = '/portal.webmanifest';
+    enlace.href = archivo;
     document.head.append(enlace);
-    return () => enlace.remove();
-  }, []);
+    return () => {
+      enlace.remove();
+      actualizar(null); // el ofrecimiento del navegador era para la otra parte
+    };
+  }, [archivo]);
 }

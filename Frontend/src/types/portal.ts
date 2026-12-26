@@ -7,6 +7,9 @@ export interface CuentaPortal {
   id: string;
   nombre: string;
   email: string;
+  emailConfirmado: boolean; // sin confirmar no recibe recordatorios
+  recibeRecordatorios: boolean;
+  recordatoriosAlTutor: boolean; // el alumno tiene un tutor con cuenta: le llegan solo al tutor
   alumnos: { id: string; nombreCompleto: string; tipo: TipoVinculoPortal }[];
 }
 
@@ -25,7 +28,7 @@ export interface DetallePortal {
 
 // Quién entra al portal por un alumno (lo ven Admin y Jefe en la ficha).
 export interface AccesosDelAlumno {
-  accesos: { id: string; tipo: TipoVinculoPortal; nombre: string; email: string; ultimoIngreso: string | null }[];
+  accesos: { id: string; tipo: TipoVinculoPortal; nombre: string; email: string; ultimoIngreso: string | null; emailConfirmado: boolean; recibeRecordatorios: boolean }[];
   invitaciones: { id: string; tipo: TipoVinculoPortal; venceEn: string }[];
 }
 
@@ -34,4 +37,12 @@ export interface InvitacionCreada {
   tipo: TipoVinculoPortal;
   venceEn: string;
   enlace: string; // solo se conoce al crearla
+}
+
+// Recordatorios de pago por mail (GET /api/configuracion/recordatorios).
+export interface EstadoRecordatorios {
+  recordatoriosActivos: boolean;
+  cuentas: { total: number; reciben: number; sinConfirmar: number; dadosDeBaja: number };
+  ultimoEnvio: { fecha: string; cantidad: number } | null;
+  saleAhora: boolean; // hoy es día de envío
 }

@@ -21,7 +21,7 @@ export const PERMISOS_POR_ROL: PermisoDeRol[] = [
   { seccion: 'Torneos y precios por edad', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: 'Solo ver' } },
   { seccion: 'Resumen anual', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: null } },
   { seccion: 'Gastos, sueldos y empleados', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: null } },
-  { seccion: 'Configuración', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: null } },
+  { seccion: 'Configuración y recordatorios por mail', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: null } },
   { seccion: 'Usuarios y roles', permisos: { ADMIN: TODO, JEFE: null, AYUDANTE: null } },
   { seccion: 'Actividad', permisos: { ADMIN: 'Ver', JEFE: 'Ver', AYUDANTE: null } },
 ];

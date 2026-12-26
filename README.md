@@ -62,7 +62,8 @@ navegador ──► Vercel (web + https + /api) ──► Render (API) ──►
 - **Monorepo** con dos paquetes npm independientes: `Frontend/` y `Backend/`.
 - **Despliegue:** Vercel sirve la web y reenvía `/api` al backend en Render, así la sesión queda en el mismo sitio. La demo es un segundo despliegue del mismo código, con su propia base.
 - **Autenticación:** JWT en una cookie `httpOnly` y `SameSite=Strict`. Sin registro público: el primer Admin se crea con un script y el resto desde la página "Usuarios y roles", con email y rol. Quien olvida la contraseña la recupera con un enlace por correo.
-- **Portal de alumnos:** cada alumno, o su madre, padre o tutor, entra por invitación y ve sus cuotas, pagos y pendientes. Usa cuentas y sesiones separadas de las del club.
+- **Portal de alumnos:** cada alumno, o su madre, padre o tutor, entra por invitación y ve sus cuotas, pagos y pendientes. Usa cuentas y sesiones separadas de las del club, y manda recordatorios de pago por mail.
+- **Acceso directo:** la gestión y el portal se pueden agregar a la pantalla de inicio del celular o la compu.
 - **Roles:** el Administrador accede a todo. El Jefe también, salvo a usuarios y roles. El Ayudante gestiona alumnos, clases sueltas, inscripciones y cobros, sin ver gastos, sueldos, ganancias ni configuración.
 - **Auditoría:** cada cambio queda registrado y se conserva 2 años.
 - **Seguridad:** control de `Origin`, tope de intentos de login y de pedidos por IP, cabeceras de seguridad, y el servidor no arranca en producción con una configuración insegura.

@@ -303,7 +303,7 @@ const deudas = await Promise.all(alumnos.map(async (alumno) => ({ alumno, debe: 
 const alumnoDemo = deudas.slice(11, 34).sort((a, b) => b.debe - a.debe)[0].alumno;
 const crearCuentaPortal = async (cuenta: { email: string; password: string }, nombre: string, tipo: TipoVinculoPortal, hijos: typeof alumnos) =>
   prisma.cuentaPortal.create({
-    data: { nombre, email: cuenta.email, passwordHash: await bcrypt.hash(cuenta.password, 12), vinculos: { create: hijos.map(({ id }) => ({ alumnoId: id, tipo })) } },
+    data: { nombre, email: cuenta.email, emailVerificadoEn: new Date(), passwordHash: await bcrypt.hash(cuenta.password, 12), vinculos: { create: hijos.map(({ id }) => ({ alumnoId: id, tipo })) } },
   });
 await crearCuentaPortal(CUENTAS_PORTAL_DEMO.alumno, alumnoDemo.nombreCompleto, TIPOS_VINCULO_PORTAL.ALUMNO, [alumnoDemo]);
 await crearCuentaPortal(CUENTAS_PORTAL_DEMO.familia, 'Familia Benítez', TIPOS_VINCULO_PORTAL.TUTOR, [alumnos[5], alumnos[6]]);

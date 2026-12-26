@@ -1,5 +1,6 @@
 import { createContext, useEffect, useState, type ReactNode } from 'react';
 import { apiFetch } from '../hooks/apiCliente';
+import { useManifiesto } from '../hooks/useAccesoDirecto';
 import type { RolUsuario } from '../constants/rolUsuario.constants';
 
 export interface UsuarioAutenticado {
@@ -23,6 +24,7 @@ export interface AuthContextValor {
 export const AuthContext = createContext<AuthContextValor | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  useManifiesto('/gestion.webmanifest');
   const [usuario, setUsuario] = useState<UsuarioAutenticado | null>(null);
   const [cargando, setCargando] = useState(true);
 

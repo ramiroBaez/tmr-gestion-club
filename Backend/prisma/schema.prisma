@@ -257,20 +257,25 @@ model ConfiguracionGeneral {
   aliasTransferencia   String?
   cbuTransferencia     String?
   titularTransferencia String?
+  // Recordatorios de pago por mail a las cuentas del portal. Apagado hasta que el club lo active.
+  recordatoriosActivos Boolean  @default(false)
 }
 
 // ---- Portal de alumnos (decisión del usuario 2026-12-26) ----
 // Cuentas separadas de Usuario a propósito: otra cookie y otras rutas (/api/portal), así una cuenta de
 // alumno nunca puede usar la API del club.
 model CuentaPortal {
-  id            String    @id @default(uuid())
-  nombre        String
-  email         String    @unique // en minúsculas
-  passwordHash  String
-  creadoEn      DateTime  @default(now())
-  ultimoIngreso DateTime?
-  sesionesDesde DateTime  @default(now()) // los tokens anteriores se rechazan
+  id                  String    @id @default(uuid())
+  nombre              String
+  email               String    @unique // en minúsculas
+  passwordHash        String
+  creadoEn            DateTime  @default(now())
+  ultimoIngreso       DateTime?
+  sesionesDesde       DateTime  @default(now()) // los tokens anteriores se rechazan
+  emailVerificadoEn   DateTime? // sin confirmar no se le mandan recordatorios: podría ser una dirección ajena
+  recibeRecordatorios Boolean   @default(true)
 
+  recordatorios  RecordatorioPortal[]
   vinculos       VinculoPortal[]
   recuperaciones RecuperacionPortal[]
 }
@@ -304,6 +309,22 @@ model InvitacionPortal {
   alumno Alumno @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
 
   @@index([alumnoId])
+}
+
+// Un recordatorio por cuenta y por tanda (día 5 y día 15): el índice único evita mandarlo dos veces.
+model RecordatorioPortal {
+  id        String    @id @default(uuid())
+  cuentaId  String
+  anio      Int
+  mes       Int // 1 a 12
+  tanda     Int // 5 o 15
+  intentos  Int       @default(0)
+  enviadoEn DateTime?
+
+  cuenta CuentaPortal @relation(fields: [cuentaId], references: [id], onDelete: Cascade)
+
+  @@unique([cuentaId, anio, mes, tanda])
+  @@index([enviadoEn])
 }
 
 model RecuperacionPortal {

@@ -20,6 +20,8 @@ import {
   obtenerMesActual,
   type ConfiguracionAnualConMeses,
 } from '../lib/configuracion.js';
+import { correoConfigurado } from '../lib/correo.js';
+import { estadoDeRecordatorios } from '../lib/recordatorios.js';
 import { generarCuotasDelAnio } from '../lib/pagosCuota.js';
 import { VALORES_MES } from '../constants/mes.constants.js';
 import { ESTADOS_SUELDO } from '../constants/estadoSueldo.constants.js';
@@ -139,6 +141,28 @@ configuracionRouter.put('/transferencia', async (req, res) => {
   const despues = await prisma.configuracionGeneral.update({ where: { id: antes.id }, data: resultado.data });
   anotarAuditoria(res, { registroId: antes.id, antes, despues, descripcion: 'Cambió los datos para transferir que ven los alumnos' });
   res.json(await armarRespuesta());
+});
+
+// Recordatorios de pago por mail (días 5 y 15): prender o apagar, y a cuántas cuentas les llegan.
+configuracionRouter.get('/recordatorios', async (_req, res) => {
+  res.json(await estadoDeRecordatorios());
+});
+
+configuracionRouter.put('/recordatorios', async (req, res) => {
+  const resultado = z.object({ recordatoriosActivos: z.boolean() }).safeParse(req.body);
+  if (!resultado.success) {
+    res.status(400).json({ error: 'Indicá si los recordatorios van prendidos o apagados' });
+    return;
+  }
+  const { recordatoriosActivos } = resultado.data;
+  if (recordatoriosActivos && !correoConfigurado()) {
+    res.status(409).json({ error: 'El envío de correos no está configurado en este servidor' });
+    return;
+  }
+  const antes = await obtenerConfiguracionGeneral();
+  const despues = await prisma.configuracionGeneral.update({ where: { id: antes.id }, data: { recordatoriosActivos } });
+  anotarAuditoria(res, { registroId: antes.id, antes, despues, descripcion: `${recordatoriosActivos ? 'Prendió' : 'Apagó'} los recordatorios de pago por mail` });
+  res.json(await estadoDeRecordatorios());
 });
 
 configuracionRouter.put('/anual/:anio', async (req, res) => {

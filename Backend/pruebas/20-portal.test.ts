@@ -169,9 +169,10 @@ test('Cambiar y recuperar la contraseña cierran las otras sesiones', async () =
   const anonimo = await nuevo();
   const existe = await anonimo.post('/api/portal/olvide-password', { email: 'ana@example.com' });
   assert.deepEqual(existe, await anonimo.post('/api/portal/olvide-password', { email: 'nadie@example.com' }));
-  for (let i = 0; i < 60 && correos.length === 0; i++) await esperar(50);
-  assert.equal(correos.length, 1);
-  const token = /\/portal\/restablecer-password#token=([0-9a-f]{64})/.exec(correos[0].textContent)![1];
+  const deRecuperacion = () => correos.filter((c) => c.subject.startsWith('Restablecer'));
+  for (let i = 0; i < 60 && deRecuperacion().length === 0; i++) await esperar(50);
+  assert.equal(deRecuperacion().length, 1);
+  const token = /\/portal\/restablecer-password#token=([0-9a-f]{64})/.exec(deRecuperacion()[0].textContent)![1];
   await esperar(1100);
   assert.equal((await anonimo.post('/api/portal/restablecer-password', { token, passwordNueva: PASSWORD })).status, 204);
   assert.equal((await anonimo.post('/api/portal/restablecer-password', { token, passwordNueva: PASSWORD })).status, 400);

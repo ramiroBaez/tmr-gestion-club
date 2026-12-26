@@ -4,8 +4,9 @@ import bcrypt from 'bcryptjs';
 import { Prisma, type CuentaPortal } from '@prisma/client';
 import { problemaConPassword } from '../constants/password.constants.js';
 import { TIPOS_VINCULO_PORTAL, type TipoVinculoPortal } from '../constants/tipoVinculoPortal.constants.js';
-import { correoDeRecuperacion, enviarCorreo } from './correo.js';
+import { correoDeConfirmacion, correoDeRecuperacion, enviarCorreo } from './correo.js';
 import type { obtenerDetalleAlumno } from './detalleAlumno.js';
+import { firmarEnlacePortal, USOS_ENLACE, verificarEnlacePortal } from './jwt.js';
 import { prisma } from './prisma.js';
 import { armarEnlace, ENLACE_INVALIDO, hashDeToken, MAXIMO_POR_HORA, MINUTOS_DE_VALIDEZ, UNA_HORA_MS } from './recuperacion.js';
 
@@ -119,12 +120,22 @@ export async function datosDeCuenta(id: string) {
       id: true,
       nombre: true,
       email: true,
-      vinculos: { select: { tipo: true, alumno: { select: { id: true, nombreCompleto: true } } } },
+      emailVerificadoEn: true,
+      recibeRecordatorios: true,
+      vinculos: {
+        select: {
+          tipo: true,
+          alumno: { select: { id: true, nombreCompleto: true, _count: { select: { vinculosPortal: { where: { tipo: TIPOS_VINCULO_PORTAL.TUTOR } } } } } },
+        },
+      },
     },
   });
-  const { vinculos, ...resto } = cuenta;
+  const { vinculos, emailVerificadoEn, ...resto } = cuenta;
   return {
     ...resto,
+    emailConfirmado: emailVerificadoEn !== null,
+    // Mismo criterio que lib/recordatorios.ts: si hay un tutor con cuenta, los recordatorios le llegan solo a él.
+    recordatoriosAlTutor: vinculos.length > 0 && vinculos.every((v) => v.tipo === TIPOS_VINCULO_PORTAL.ALUMNO && v.alumno._count.vinculosPortal > 0),
     alumnos: vinculos
       .map((v) => ({ id: v.alumno.id, nombreCompleto: v.alumno.nombreCompleto, tipo: v.tipo }))
       // Primero uno mismo; después, los hijos por orden alfabético.
@@ -208,6 +219,33 @@ export async function restablecerPasswordPortal(token: string, passwordNueva: st
       data: { usadoEn: new Date() },
     });
     if (count !== 1) throw new ErrorPortal(400, ENLACE_INVALIDO);
-    return tx.cuentaPortal.update({ where: { id: registro.cuentaId }, data: { passwordHash, sesionesDesde: new Date() } });
+    return tx.cuentaPortal.update({ where: { id: registro.cuentaId }, data: { passwordHash, sesionesDesde: new Date(), emailVerificadoEn: new Date() } }); // el enlace le llegó: el email es suyo
   });
+}
+
+// ---- Confirmar el email y dejar de recibir recordatorios (enlaces de los correos) ----
+
+export const enviarConfirmacionDeEmail = ({ id, nombre, email }: Pick<CuentaPortal, 'id' | 'nombre' | 'email'>) =>
+  enviarCorreo({ para: email, ...correoDeConfirmacion({ nombre, enlace: armarEnlace('/portal/confirmar-email', firmarEnlacePortal(USOS_ENLACE.CONFIRMAR, id, email)) }) });
+
+async function cuentaDelEnlace(uso: Parameters<typeof verificarEnlacePortal>[0], token: string) {
+  let datos;
+  try {
+    datos = verificarEnlacePortal(uso, token);
+  } catch {
+    throw new ErrorPortal(400, 'El enlace no es válido o venció. Podés hacerlo desde el portal, con tu cuenta.');
+  }
+  const cuenta = await prisma.cuentaPortal.findUnique({ where: { id: datos.cuentaId } });
+  if (!cuenta || cuenta.email !== datos.email) throw new ErrorPortal(400, 'El enlace es de una cuenta que ya no existe.');
+  return cuenta;
+}
+
+export async function confirmarEmail(token: string) {
+  const { id, emailVerificadoEn } = await cuentaDelEnlace(USOS_ENLACE.CONFIRMAR, token);
+  return prisma.cuentaPortal.update({ where: { id }, data: { emailVerificadoEn: emailVerificadoEn ?? new Date() } });
+}
+
+export async function darDeBajaRecordatorios(token: string) {
+  const { id } = await cuentaDelEnlace(USOS_ENLACE.BAJA, token);
+  return prisma.cuentaPortal.update({ where: { id }, data: { recibeRecordatorios: false } });
 }

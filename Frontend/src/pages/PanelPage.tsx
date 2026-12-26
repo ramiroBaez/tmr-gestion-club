@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AccesoDirecto } from '../components/cards/AccesoDirecto'
 import { TarjetaIndicador } from '../components/cards/TarjetaIndicador'
 import { TarjetaResumen } from '../components/cards/TarjetaResumen'
 import { CLASE_CAMPO_FILTRO, Filtro } from '../components/elements/Filtro'
@@ -167,6 +168,7 @@ export function PanelPage() {
           </select>
         </Filtro>
       </div>
+      <AccesoDirecto sitio="club" />
       {esGestion ? <PanelGestion mes={mes} /> : <PanelAyudante mes={mes} />}
     </>
   )

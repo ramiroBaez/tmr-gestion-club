@@ -16,7 +16,8 @@ export const ENLACE_INVALIDO = 'El enlace no es válido o venció. Pedí uno nue
 export const hashDeToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 // En el fragmento (#) el token no viaja al servidor al abrir la página ni queda en sus registros.
-export const armarEnlace = (ruta: string, token: string) => `${origenesPermitidos()[0].replace(/\/+$/, '')}${ruta}#token=${token}`;
+export const urlPublica = (ruta: string) => `${origenesPermitidos()[0].replace(/\/+$/, '')}${ruta}`;
+export const armarEnlace = (ruta: string, token: string) => `${urlPublica(ruta)}#token=${token}`;
 
 // Deja sin efecto los enlaces pedidos antes (contraseña o email cambiados, cuenta dada de baja).
 export async function anularEnlaces(usuarioId: string, tx: Prisma.TransactionClient = prisma): Promise<void> {

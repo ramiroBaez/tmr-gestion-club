@@ -87,26 +87,32 @@ export async function enviarCorreo(correo: Correo): Promise<void> {
 const escaparHtml = (texto: string) =>
   texto.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
-// Estilos en línea: muchos programas de correo ignoran <style>.
+// Marco común de los correos. Estilos en línea: muchos programas de correo ignoran <style>.
+const armarHtml = (contenido: string) => `<!doctype html>
+<html lang="es">
+  <body style="margin:0;padding:24px;background:#f1f5f9;font-family:Arial,sans-serif;color:#1f2937">
+    <div style="max-width:520px;margin:0 auto;background:#ffffff;border-top:4px solid #a3c952;border-radius:8px;padding:28px;line-height:1.5">
+      <p style="margin:0 0 20px;font-size:18px;font-weight:bold;color:#195d8a">TMR Gestión del club</p>
+${contenido}
+    </div>
+  </body>
+</html>`;
+
+const boton = (enlace: string, texto: string) =>
+  `<p style="margin:24px 0"><a href="${escaparHtml(enlace)}" style="display:inline-block;padding:12px 20px;background:#195d8a;color:#ffffff;border-radius:8px;font-weight:bold;text-decoration:none">${texto}</a></p>`;
+const letraChica = (html: string) => `<p style="color:#6b7280;font-size:13px">${html}</p>`;
+
 export function correoDeRecuperacion(datos: { nombre: string; enlace: string; minutos: number }): Omit<Correo, 'para'> {
   const { nombre, enlace, minutos } = datos;
   const vencimiento = `El enlace vence en ${minutos} minutos y sirve una sola vez.`;
   const aviso = 'Si no pediste este cambio, ignorá este correo: tu contraseña sigue siendo la misma. No compartas el enlace con nadie.';
   return {
     asunto: 'Restablecer tu contraseña de TMR',
-    html: `<!doctype html>
-<html lang="es">
-  <body style="margin:0;padding:24px;background:#f1f5f9;font-family:Arial,sans-serif;color:#1f2937">
-    <div style="max-width:520px;margin:0 auto;background:#ffffff;border-top:4px solid #a3c952;border-radius:8px;padding:28px;line-height:1.5">
-      <p style="margin:0 0 20px;font-size:18px;font-weight:bold;color:#195d8a">TMR Gestión del club</p>
-      <p>Hola ${escaparHtml(nombre)}:</p>
-      <p>Pediste restablecer la contraseña con la que entrás a la página del club.</p>
-      <p style="margin:24px 0"><a href="${escaparHtml(enlace)}" style="display:inline-block;padding:12px 20px;background:#195d8a;color:#ffffff;border-radius:8px;font-weight:bold;text-decoration:none">Elegir una contraseña nueva</a></p>
-      <p>${vencimiento}</p>
-      <p style="color:#6b7280;font-size:13px">${aviso}</p>
-    </div>
-  </body>
-</html>`,
+    html: armarHtml(`<p>Hola ${escaparHtml(nombre)}:</p>
+<p>Pediste restablecer la contraseña con la que entrás a la página del club.</p>
+${boton(enlace, 'Elegir una contraseña nueva')}
+<p>${vencimiento}</p>
+${letraChica(aviso)}`),
     texto: `Hola ${nombre}:
 
 Pediste restablecer la contraseña con la que entrás a la página del club. Abrí este enlace para elegir una nueva:
@@ -116,5 +122,79 @@ ${enlace}
 ${vencimiento}
 
 ${aviso}`,
+  };
+}
+
+export function correoDeConfirmacion({ nombre, enlace }: { nombre: string; enlace: string }): Omit<Correo, 'para'> {
+  const motivo = 'Confirmá que este email es tuyo para recibir los recordatorios de pago del club.';
+  const aviso = 'El enlace vence en 7 días. Si no creaste una cuenta en el portal de alumnos de TMR, ignorá este correo.';
+  return {
+    asunto: 'Confirmá tu email para el portal de TMR',
+    html: armarHtml(`<p>Hola ${escaparHtml(nombre)}:</p>
+<p>${motivo}</p>
+${boton(enlace, 'Confirmar mi email')}
+${letraChica(aviso)}`),
+    texto: `Hola ${nombre}:
+
+${motivo}
+
+${enlace}
+
+${aviso}`,
+  };
+}
+
+export interface DatosRecordatorio {
+  nombre: string;
+  alumnos: { nombreCompleto: string; pendientes: { detalle: string; monto: number }[] }[]; // solo los que deben algo
+  transferencia: { alias: string | null; cbu: string | null; titular: string | null };
+  enlacePortal: string;
+  enlaceBaja: string;
+}
+
+const FORMATO_PESOS = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
+
+export function correoDeRecordatorio({ nombre, alumnos, transferencia, enlacePortal, enlaceBaja }: DatosRecordatorio): Omit<Correo, 'para'> {
+  const total = FORMATO_PESOS.format(alumnos.flatMap((a) => a.pendientes).reduce((suma, p) => suma + p.monto, 0));
+  const pago = [
+    transferencia.alias && `Alias: ${transferencia.alias}`,
+    transferencia.cbu && `CBU: ${transferencia.cbu}`,
+    transferencia.titular && (transferencia.alias || transferencia.cbu) && `A nombre de: ${transferencia.titular}`,
+  ].filter((linea): linea is string => !!linea);
+  const yaPago = 'Si ya pagaste, mandale el comprobante al club y no tengas en cuenta este correo.';
+  const tablas = alumnos
+    .map(
+      (a) => `<p style="margin:20px 0 4px;font-weight:bold">${escaparHtml(a.nombreCompleto)}</p>
+<table role="presentation" width="100%" style="border-collapse:collapse">${a.pendientes
+        .map(
+          (p) =>
+            `<tr><td style="padding:6px 0;border-bottom:1px solid #e5e7eb">${escaparHtml(p.detalle)}</td><td align="right" style="padding:6px 0;border-bottom:1px solid #e5e7eb;white-space:nowrap">${FORMATO_PESOS.format(p.monto)}</td></tr>`,
+        )
+        .join('')}</table>`,
+    )
+    .join('\n');
+  return {
+    asunto: 'Recordatorio de pago de TMR',
+    html: armarHtml(`<p>Hola ${escaparHtml(nombre)}:</p>
+<p>Te recordamos lo que está pendiente de pago en el club.</p>
+${tablas}
+<p style="font-size:18px"><strong>Total: ${total}</strong></p>
+${pago.length > 0 ? `<p style="padding:12px 16px;background:#eff6fb;border-radius:8px"><strong>Para transferir</strong><br>${pago.map(escaparHtml).join('<br>')}</p>` : ''}
+<p>${yaPago}</p>
+${boton(enlacePortal, 'Ver el detalle en el portal')}
+${letraChica(`<a href="${escaparHtml(enlaceBaja)}" style="color:#6b7280">Dejar de recibir estos recordatorios</a>`)}`),
+    texto: `Hola ${nombre}:
+
+Te recordamos lo que está pendiente de pago en el club.
+
+${alumnos.map((a) => `${a.nombreCompleto}\n${a.pendientes.map((p) => `- ${p.detalle}: ${FORMATO_PESOS.format(p.monto)}`).join('\n')}`).join('\n\n')}
+
+Total: ${total}
+${pago.length > 0 ? `\nPara transferir\n${pago.join('\n')}\n` : ''}
+${yaPago}
+
+Ver el detalle: ${enlacePortal}
+
+Dejar de recibir estos recordatorios: ${enlaceBaja}`,
   };
 }

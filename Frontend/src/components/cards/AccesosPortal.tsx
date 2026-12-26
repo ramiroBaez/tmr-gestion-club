@@ -79,6 +79,8 @@ export function AccesosPortal({ alumno, soloLectura = false }: AccesosPortalProp
                     {a.email}
                     {a.ultimoIngreso && `. Último ingreso: ${new Date(a.ultimoIngreso).toLocaleDateString('es-AR')}`}
                   </p>
+                  {!a.emailConfirmado && <p className="text-amber-700">Falta que confirme su email: no le llegan recordatorios.</p>}
+                  {a.emailConfirmado && !a.recibeRecordatorios && <p className="text-gray-500">Eligió no recibir recordatorios.</p>}
                 </div>
                 {!soloLectura && (
                   <BotonIcono icono="person_off" etiqueta={`Quitar el acceso a ${a.nombre}`} variante="peligro" onClick={() => confirmarQuitar(a.id, a.nombre)} />

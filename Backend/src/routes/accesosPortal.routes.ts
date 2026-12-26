@@ -19,7 +19,7 @@ accesosPortalRouter.get('/alumnos/:id', async (req, res) => {
     prisma.vinculoPortal.findMany({
       where: { alumnoId },
       orderBy: { creadoEn: 'asc' },
-      select: { id: true, tipo: true, cuenta: { select: { nombre: true, email: true, ultimoIngreso: true } } },
+      select: { id: true, tipo: true, cuenta: { select: { nombre: true, email: true, ultimoIngreso: true, emailVerificadoEn: true, recibeRecordatorios: true } } },
     }),
     prisma.invitacionPortal.findMany({
       where: { alumnoId, usadoEn: null, venceEn: { gt: new Date() } },
@@ -27,7 +27,7 @@ accesosPortalRouter.get('/alumnos/:id', async (req, res) => {
       select: { id: true, tipo: true, venceEn: true },
     }),
   ]);
-  res.json({ accesos: vinculos.map(({ cuenta, ...v }) => ({ ...v, ...cuenta })), invitaciones });
+  res.json({ accesos: vinculos.map(({ cuenta: { emailVerificadoEn, ...cuenta }, ...v }) => ({ ...v, ...cuenta, emailConfirmado: emailVerificadoEn !== null })), invitaciones });
 });
 
 accesosPortalRouter.post('/alumnos/:id/invitaciones', async (req, res) => {

@@ -13,8 +13,11 @@ import {
   activarInvitacion,
   anularEnlacesPortal,
   buscarInvitacion,
+  confirmarEmail,
+  darDeBajaRecordatorios,
   datosDeCuenta,
   detalleParaPortal,
+  enviarConfirmacionDeEmail,
   ErrorPortal,
   restablecerPasswordPortal,
   solicitarRecuperacionPortal,
@@ -36,6 +39,8 @@ const limitesDeIngreso = new LimitesDeIngreso();
 const HASH_DE_RELLENO = bcrypt.hashSync('relleno-para-igualar-tiempos', 12);
 const passwordSchema = z.string().min(1).max(LARGO_MAXIMO_PASSWORD);
 const tokenSchema = z.string().min(1).max(200);
+
+const avisarFalloDeCorreo = (error: unknown) => console.error('Confirmación de email del portal:', error instanceof Error ? error.message : error);
 
 function responderBloqueo(res: Response, espera: number) {
   res.setHeader('Retry-After', String(Math.ceil(espera / 1000)));
@@ -79,6 +84,8 @@ portalRouter.post('/activar', limitarPorIp(30), async (req, res) => {
   }
   const respuesta = await datosDeCuenta(cuenta.id);
   abrirSesion(res, cuenta.id);
+  // En segundo plano: si el correo falla, la cuenta queda igual y se puede pedir de nuevo desde el portal.
+  if (!cuenta.emailVerificadoEn && correoConfigurado()) enviarConfirmacionDeEmail(cuenta).catch(avisarFalloDeCorreo);
   anotarAuditoria(res, {
     nombreUsuario: cuenta.nombre,
     registroId: cuenta.id,
@@ -194,6 +201,54 @@ portalRouter.post('/restablecer-password', limitarPorIp(20), async (req, res) =>
   limitesDeIngreso.desbloquear(req.ip ?? 'desconocida', cuenta.email);
   anotarAuditoria(res, { accion: ACCIONES_AUDITORIA.RESTABLECER_PASSWORD, nombreUsuario: cuenta.nombre, registroId: cuenta.id, descripcion: `${cuenta.nombre} restableció su contraseña del portal con el enlace del correo`, sinDatos: true });
   res.status(204).send();
+});
+
+// ---- Email confirmado y recordatorios de pago ----
+
+const pedidosDeConfirmacion = new LimiteIntentos(3, 60 * 60 * 1000);
+
+portalRouter.post('/reenviar-confirmacion', requiereCuentaPortal, async (req, res) => {
+  const cuenta = req.cuentaPortal!;
+  if (!correoConfigurado()) throw new ErrorPortal(503, 'El envío de correos todavía no está activado. Avisale al club.');
+  const espera = pedidosDeConfirmacion.bloqueadoPor(cuenta.id);
+  if (espera > 0) throw new ErrorPortal(429, `Ya te lo mandamos varias veces. Probá de nuevo en ${minutosParaReintentar(espera)} minutos.`);
+  pedidosDeConfirmacion.registrar(cuenta.id);
+  enviarConfirmacionDeEmail(cuenta).catch(avisarFalloDeCorreo);
+  anotarAuditoria(res, { nombreUsuario: cuenta.nombre, registroId: cuenta.id, descripcion: `${cuenta.nombre} pidió de nuevo el correo para confirmar su email`, sinDatos: true });
+  res.status(204).send();
+});
+
+const leerToken = (cuerpo: unknown) => {
+  const datos = z.object({ token: z.string().min(1).max(1000) }).safeParse(cuerpo);
+  if (!datos.success) throw new ErrorPortal(400, 'El enlace está incompleto. Abrilo de nuevo desde el correo.');
+  return datos.data.token;
+};
+
+portalRouter.post('/confirmar-email', limitarPorIp(60), async (req, res) => {
+  const cuenta = await confirmarEmail(leerToken(req.body));
+  anotarAuditoria(res, { accion: ACCIONES_AUDITORIA.EDITAR, nombreUsuario: cuenta.nombre, registroId: cuenta.id, descripcion: `${cuenta.nombre} confirmó su email (${cuenta.email})`, sinDatos: true });
+  res.status(204).send();
+});
+
+// Desde el enlace del correo, sin ingresar: quien no se acuerda la contraseña también puede darse de baja.
+portalRouter.post('/baja-recordatorios', limitarPorIp(60), async (req, res) => {
+  const cuenta = await darDeBajaRecordatorios(leerToken(req.body));
+  anotarAuditoria(res, { accion: ACCIONES_AUDITORIA.EDITAR, nombreUsuario: cuenta.nombre, registroId: cuenta.id, descripcion: `${cuenta.nombre} dejó de recibir los recordatorios de pago`, sinDatos: true });
+  res.status(204).send();
+});
+
+portalRouter.put('/recordatorios', requiereCuentaPortal, async (req, res) => {
+  const datos = z.object({ recibeRecordatorios: z.boolean() }).safeParse(req.body);
+  if (!datos.success) throw new ErrorPortal(400, 'Indicá si querés recibir los recordatorios');
+  const { id, nombre } = req.cuentaPortal!;
+  await prisma.cuentaPortal.update({ where: { id }, data: datos.data });
+  anotarAuditoria(res, {
+    nombreUsuario: nombre,
+    registroId: id,
+    descripcion: `${nombre} ${datos.data.recibeRecordatorios ? 'volvió a recibir' : 'dejó de recibir'} los recordatorios de pago`,
+    sinDatos: true,
+  });
+  res.json(await datosDeCuenta(id));
 });
 
 portalRouter.use(manejarErrorPortal);

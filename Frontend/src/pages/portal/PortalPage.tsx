@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { InstalarPortal } from '../../components/cards/InstalarPortal'
+import { AccesoDirecto } from '../../components/cards/AccesoDirecto'
+import { AvisosPorMail } from '../../components/cards/AvisosPorMail'
 import { MesaDelAnio } from '../../components/cards/MesaDelAnio'
 import { TarjetaResumen } from '../../components/cards/TarjetaResumen'
 import { AvisoDemo } from '../../components/elements/AvisoDemo'
@@ -83,7 +84,8 @@ function MiCuenta({ cuenta }: { cuenta: CuentaPortal }) {
         )}
         {/* La key reinicia el año elegido al pasar de un hijo a otro. */}
         {alumno && <DatosDelAlumno key={alumno.id} alumno={alumno} />}
-        <InstalarPortal enPie />
+        {!MODO_DEMO && <AvisosPorMail cuenta={cuenta} />}
+        <AccesoDirecto sitio="portal" lugar="pie" />
       </main>
 
       <CambiarPasswordModal abierto={cambiandoPassword} alCerrar={() => setCambiandoPassword(false)} identificador={cuenta.email} alCambiar={cambiarPassword} />
@@ -144,7 +146,7 @@ function DatosDelAlumno({ alumno }: { alumno: CuentaPortal['alumnos'][number] })
         </div>
       </section>
 
-      <InstalarPortal />
+      <AccesoDirecto sitio="portal" />
 
       <section aria-labelledby="tituloAnio" className="mb-10">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">

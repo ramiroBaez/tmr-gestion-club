@@ -25,6 +25,7 @@ import { OlvidePasswordPage } from './pages/OlvidePasswordPage'
 import { PagosPage } from './pages/PagosPage'
 import { PanelPage } from './pages/PanelPage'
 import { PanelTorneosPage } from './pages/PanelTorneosPage'
+import { PortalCorreoPage } from './pages/portal/PortalCorreoPage'
 import { PortalInvitacionPage } from './pages/portal/PortalInvitacionPage'
 import { PortalLoginPage } from './pages/portal/PortalLoginPage'
 import { PortalPage } from './pages/portal/PortalPage'
@@ -44,6 +45,8 @@ const router = createBrowserRouter([
       { index: true, element: <PortalPage /> },
       { path: 'login', element: <PortalLoginPage /> },
       { path: 'invitacion', element: <PortalInvitacionPage /> },
+      { path: 'confirmar-email', element: <PortalCorreoPage key="confirmar" accion="confirmar-email" /> },
+      { path: 'baja-recordatorios', element: <PortalCorreoPage key="baja" accion="baja-recordatorios" /> },
       { path: 'olvide-password', element: <OlvidePasswordPage portal /> },
       { path: 'restablecer-password', element: <RestablecerPasswordPage portal /> },
       { path: '*', element: <Navigate to="/portal" replace /> },

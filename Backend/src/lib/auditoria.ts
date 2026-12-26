@@ -21,6 +21,7 @@ export const ACCIONES_AUDITORIA = {
   CAMBIAR_PASSWORD: 'Cambiar contraseña',
   PEDIR_RECUPERACION: 'Pedir recuperación',
   RESTABLECER_PASSWORD: 'Restablecer contraseña',
+  ENVIAR_RECORDATORIOS: 'Enviar recordatorios',
 } as const;
 
 export interface DetalleAuditoria {

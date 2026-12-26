@@ -20,6 +20,7 @@ import {
   type ConfiguracionGeneralFormInput,
   type TransferenciaFormInput,
 } from '../types/schemas/configuracionGeneral.schema'
+import { RecordatoriosDePago } from '../components/cards/RecordatoriosDePago'
 import { Cargando, MensajeError } from '../components/elements/EstadoCarga'
 
 function mensajeDeError(error: unknown) {
@@ -311,6 +312,9 @@ export function ConfiguracionPage() {
             alGuardar={guardarGeneral}
           />
           <FormularioTransferencia general={configuracion.general} alGuardar={guardarTransferencia} />
+          <Tarjeta titulo="Recordatorios de pago por mail">
+            <RecordatoriosDePago tieneDatosParaTransferir={!!(configuracion.general.aliasTransferencia || configuracion.general.cbuTransferencia)} />
+          </Tarjeta>
           <FormularioAnual
             key={`anual-${configuracion.anual.anio}`}
             anual={configuracion.anual}

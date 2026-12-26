@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { Marca } from './Marca'
+import { AccesoDirecto } from '../cards/AccesoDirecto'
 import { AvisoDemo } from '../elements/AvisoDemo'
 import { MODO_DEMO } from '../../constants/demo.constants'
 import { CambiarPasswordModal } from '../modals/CambiarPasswordModal'
@@ -221,6 +222,7 @@ export function Layout() {
               Cambiar contraseña
             </button>
           )}
+          <AccesoDirecto sitio="club" lugar="menu" />
         </div>
       </aside>
       <CambiarPasswordModal
