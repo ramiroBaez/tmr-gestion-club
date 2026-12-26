@@ -15,6 +15,7 @@ const COLORES_POR_ESTADO: Record<string, string[]> = {
   'Por vencer': AMARILLO,
   Parcial: AMARILLO,
   Inactivo: GRIS,
+  'En revisión': AMARILLO,
   Exento: AZUL,
   'Falta precio en Config': NARANJA,
   'Falta categoría': NARANJA,
@@ -33,6 +34,10 @@ const COLORES_POR_ESTADO: Record<string, string[]> = {
   'Enviar recordatorios': AZUL,
   'Registrar pago': VERDE,
   'Deshacer pago': AMARILLO,
+  Descargar: GRIS,
+  'Avisar transferencia': AMARILLO,
+  'Confirmar transferencia': VERDE,
+  'Rechazar transferencia': ROJO,
 }
 
 export function EtiquetaEstado({ estado }: { estado: string }) {

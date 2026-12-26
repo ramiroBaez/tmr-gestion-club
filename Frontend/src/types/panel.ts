@@ -13,6 +13,7 @@ export interface Deudor {
   precioClase: number; // precio de la clase suelta del mes, para el pago por clases
   debeClases: number;
   total: number;
+  cuotaEnRevision?: boolean; // la familia avisó que transfirió (solo en Cobrar)
 }
 
 export interface RespuestaCobrar {

@@ -24,6 +24,8 @@ export function crearApp() {
       credentials: true,
     }),
   );
+  // Única excepción al tope de abajo: "Ya transferí" puede llevar la foto del comprobante.
+  app.use('/api/portal/alumnos/:id/avisos', express.json({ limit: '1mb' }));
   // Tope de tamaño del cuerpo: ningún formulario de la página manda más que unos pocos KB.
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());

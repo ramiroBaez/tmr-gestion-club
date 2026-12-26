@@ -41,6 +41,7 @@ const { TIPOS_CUOTA } = await import('../constants/tipoCuota.constants.js');
 const { TIPOS_INSCRIPCION_TORNEO } = await import('../constants/tipoInscripcionTorneo.constants.js');
 const { TIPOS_VINCULO_PORTAL } = await import('../constants/tipoVinculoPortal.constants.js');
 const { obtenerDetalleAlumno } = await import('../lib/detalleAlumno.js');
+const { crearAviso } = await import('../lib/avisosTransferencia.js');
 const { ESTADOS_SUELDO } = await import('../constants/estadoSueldo.constants.js');
 
 // Públicos a propósito: se muestran en el login de la demo (Frontend/src/constants/demo.constants.ts).
@@ -306,7 +307,14 @@ const crearCuentaPortal = async (cuenta: { email: string; password: string }, no
     data: { nombre, email: cuenta.email, emailVerificadoEn: new Date(), passwordHash: await bcrypt.hash(cuenta.password, 12), vinculos: { create: hijos.map(({ id }) => ({ alumnoId: id, tipo })) } },
   });
 await crearCuentaPortal(CUENTAS_PORTAL_DEMO.alumno, alumnoDemo.nombreCompleto, TIPOS_VINCULO_PORTAL.ALUMNO, [alumnoDemo]);
-await crearCuentaPortal(CUENTAS_PORTAL_DEMO.familia, 'Familia Benítez', TIPOS_VINCULO_PORTAL.TUTOR, [alumnos[5], alumnos[6]]);
+const familia = await crearCuentaPortal(CUENTAS_PORTAL_DEMO.familia, 'Familia Benítez', TIPOS_VINCULO_PORTAL.TUTOR, [alumnos[5], alumnos[6]]);
+
+// "Ya transferí": la familia avisó un pago y el club todavía no lo confirmó.
+const hijoQueDebe = deudas.slice(5, 7).find((d) => d.debe > 0);
+const debe = hijoQueDebe && (await obtenerDetalleAlumno(hijoQueDebe.alumno))?.pendientes[0];
+if (debe) {
+  await crearAviso(hijoQueDebe.alumno, familia, { movimientos: [debe.id], fecha: new Date(Date.now() - 27 * 60 * 60 * 1000).toISOString().slice(0, 10), numeroOperacion: '48201937' });
+}
 
 // Actividad: algunos registros para que la página no aparezca vacía.
 const usuarios = await prisma.usuario.findMany();

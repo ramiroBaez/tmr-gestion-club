@@ -1,5 +1,6 @@
 import type { CuotaDeMesa } from '../components/cards/MesaDelAnio';
 import type { TipoVinculoPortal } from '../constants/tipoVinculoPortal.constants';
+import type { AvisoDelPortal } from './avisoTransferencia';
 import type { ClaseDelAlumno, DetalleAlumno, Pendiente, TorneoDelAlumno } from './detalleAlumno';
 
 // Sesión del portal de alumnos (GET /api/portal/me).
@@ -13,6 +14,8 @@ export interface CuentaPortal {
   alumnos: { id: string; nombreCompleto: string; tipo: TipoVinculoPortal }[];
 }
 
+export type PendientePortal = Pendiente & { enRevision: boolean }; // ya avisó que lo transfirió
+
 // Lo que ve una cuenta de cada alumno suyo (GET /api/portal/alumnos/:id).
 export interface DetallePortal {
   anio: number;
@@ -21,7 +24,8 @@ export interface DetallePortal {
   clases: ClaseDelAlumno[];
   torneos: TorneoDelAlumno[];
   pagadoEnElAnio: DetalleAlumno['pagadoEnElAnio'];
-  pendientes: Pendiente[];
+  pendientes: PendientePortal[];
+  avisos: AvisoDelPortal[]; // "Ya transferí" en revisión o rechazados hace poco
   totalPendiente: number;
   transferencia: { alias: string | null; cbu: string | null; titular: string | null } | null;
 }

@@ -25,6 +25,12 @@ const limpiarAuditoria = () =>
 void limpiarAuditoria();
 setInterval(limpiarAuditoria, 24 * 60 * 60 * 1000).unref();
 
+// Fotos de comprobantes de transferencia: se borran a los 3 meses de confirmado o rechazado el aviso.
+const { borrarFotosVencidas } = await import('./lib/avisosTransferencia.js');
+const limpiarFotos = () => borrarFotosVencidas().catch((error: unknown) => console.error('No se pudieron borrar las fotos vencidas:', error));
+void limpiarFotos();
+setInterval(limpiarFotos, 24 * 60 * 60 * 1000).unref();
+
 // Recordatorios de pago: se revisa al arrancar y cada 15 minutos. En el plan gratis de Render el servidor se duerme
 // sin visitas; por eso cada tanda tiene varios días para salir (ver lib/recordatorios.ts).
 const { enviarRecordatorios } = await import('./lib/recordatorios.js');

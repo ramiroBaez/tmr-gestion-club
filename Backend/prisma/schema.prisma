@@ -68,8 +68,9 @@ model Alumno {
   clasesSueltas ClaseSuelta[]
   inscripciones Inscripcion[]
 
-  vinculosPortal     VinculoPortal[]
-  invitacionesPortal InvitacionPortal[]
+  vinculosPortal      VinculoPortal[]
+  invitacionesPortal  InvitacionPortal[]
+  avisosTransferencia AvisoTransferencia[]
 
   creadoEn      DateTime @default(now())
   actualizadoEn DateTime @updatedAt
@@ -276,6 +277,7 @@ model CuentaPortal {
   recibeRecordatorios Boolean   @default(true)
 
   recordatorios  RecordatorioPortal[]
+  avisos         AvisoTransferencia[]
   vinculos       VinculoPortal[]
   recuperaciones RecuperacionPortal[]
 }
@@ -389,4 +391,52 @@ model RegistroAuditoria {
   @@index([fecha])
   @@index([seccion, fecha])
   @@index([usuarioId, fecha])
+}
+
+// "Ya transferí" (decisión del usuario 2026-12-26): la familia avisa desde el portal y Admin o Jefe lo confirman
+// (recién ahí queda pagado) o lo rechazan. Ver lib/avisosTransferencia.ts.
+model AvisoTransferencia {
+  id              String    @id @default(uuid())
+  alumnoId        String
+  cuentaId        String? // null si después se borró la cuenta
+  nombreCuenta    String
+  fecha           DateTime // día de la transferencia
+  numeroOperacion String?
+  total           Float
+  estado          String    @default("En revisión") // EstadoAvisoTransferencia
+  motivoRechazo   String? // lo ve la familia
+  resueltoPor     String?
+  resueltoEn      DateTime?
+  creadoEn        DateTime  @default(now())
+
+  alumno Alumno                   @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
+  cuenta CuentaPortal?            @relation(fields: [cuentaId], references: [id], onDelete: SetNull)
+  items  ItemAvisoTransferencia[]
+  foto   FotoTransferencia?
+
+  @@index([estado])
+  @@index([alumnoId])
+}
+
+model ItemAvisoTransferencia {
+  id           String @id @default(uuid())
+  avisoId      String
+  concepto     String // Cuota | Clase | Torneo
+  movimientoId String // id de PagoCuota, ClaseSuelta o Inscripcion
+  detalle      String
+  monto        Float // lo que se debía al avisar: es lo que queda registrado al confirmar
+  pagadoAntes  Float  @default(0) // solo torneos: lo que ya estaba pago al avisar
+
+  aviso AvisoTransferencia @relation(fields: [avisoId], references: [id], onDelete: Cascade)
+
+  @@index([avisoId])
+  @@index([movimientoId])
+}
+
+// Aparte del aviso para no traerla en los listados. Se borra a los 3 meses de resuelto y no va en las copias de seguridad.
+model FotoTransferencia {
+  avisoId String @id
+  datos   Bytes // siempre JPEG, achicado en el navegador
+
+  aviso AvisoTransferencia @relation(fields: [avisoId], references: [id], onDelete: Cascade)
 }

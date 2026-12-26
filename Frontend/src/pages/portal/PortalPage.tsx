@@ -1,22 +1,28 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { AccesoDirecto } from '../../components/cards/AccesoDirecto'
+import { AvisosDelPortal } from '../../components/cards/AvisosDelPortal'
 import { AvisosPorMail } from '../../components/cards/AvisosPorMail'
 import { MesaDelAnio } from '../../components/cards/MesaDelAnio'
 import { TarjetaResumen } from '../../components/cards/TarjetaResumen'
 import { AvisoDemo } from '../../components/elements/AvisoDemo'
+import { Boton } from '../../components/elements/Boton'
 import { BotonCopiar } from '../../components/elements/BotonCopiar'
 import { CargandoPagina } from '../../components/elements/CargandoPagina'
 import { Cargando, EstadoVacio, MensajeError } from '../../components/elements/EstadoCarga'
 import { EtiquetaEstado } from '../../components/elements/EtiquetaEstado'
 import { CLASE_CAMPO_FILTRO } from '../../components/elements/Filtro'
 import { Marca } from '../../components/layout/Marca'
+import { AvisarTransferenciaModal } from '../../components/modals/AvisarTransferenciaModal'
 import { CambiarPasswordModal } from '../../components/modals/CambiarPasswordModal'
 import { MODO_DEMO } from '../../constants/demo.constants'
 import { FORMATO_PESOS, formatearFecha } from '../../constants/formato.constants'
 import { TIPOS_VINCULO_PORTAL } from '../../constants/tipoVinculoPortal.constants'
+import { ErrorApi, apiFetch } from '../../hooks/apiCliente'
+import { useAvisos } from '../../hooks/useAvisos'
 import { useConsulta } from '../../hooks/useConsulta'
 import { usePortal } from '../../hooks/usePortal'
+import type { AvisoDelPortal } from '../../types/avisoTransferencia'
 import type { CuentaPortal, DetallePortal } from '../../types/portal'
 
 const pesos = (valor: number) => FORMATO_PESOS.format(valor)
@@ -95,7 +101,10 @@ function MiCuenta({ cuenta }: { cuenta: CuentaPortal }) {
 
 function DatosDelAlumno({ alumno }: { alumno: CuentaPortal['alumnos'][number] }) {
   const [anioElegido, setAnioElegido] = useState<number | null>(null)
-  const { datos, cargando, error } = useConsulta<DetallePortal>(
+  const { avisar, confirmar } = useAvisos()
+  const [avisandoPago, setAvisandoPago] = useState(false)
+  const [errorAccion, setErrorAccion] = useState<string | null>(null)
+  const { datos, cargando, error, recargar } = useConsulta<DetallePortal>(
     `/api/portal/alumnos/${alumno.id}${anioElegido ? `?anio=${anioElegido}` : ''}`,
     'No se pudieron cargar los datos. Revisá tu conexión y recargá la página.',
   )
@@ -105,10 +114,24 @@ function DatosDelAlumno({ alumno }: { alumno: CuentaPortal['alumnos'][number] })
 
   const { anio, pendientes, totalPendiente, transferencia, pagadoEnElAnio } = datos
   const alDia = pendientes.length === 0
+  const porAvisar = pendientes.filter((p) => !p.enRevision)
+
+  async function retirarAviso(aviso: AvisoDelPortal) {
+    if (!(await confirmar({ titulo: 'Retirar aviso', mensaje: `El club deja de revisar tu transferencia de ${pesos(aviso.total)}. Si te equivocaste, podés avisar de nuevo.`, textoConfirmar: 'Retirar aviso' }))) return
+    setErrorAccion(null)
+    try {
+      await apiFetch(`/api/portal/avisos/${aviso.id}`, { method: 'DELETE' })
+      avisar('Aviso retirado')
+    } catch (e) {
+      setErrorAccion(e instanceof ErrorApi ? e.message : 'No se pudo retirar el aviso')
+    }
+    await recargar()
+  }
   return (
     <>
       <h1 className="font-display text-4xl leading-tight font-bold tracking-wide text-marino-900">{esPropio ? `Hola, ${nombre}` : alumno.nombreCompleto}</h1>
       {error && <MensajeError mensaje={error} className="mt-4" />}
+      {errorAccion && <MensajeError mensaje={errorAccion} className="mt-4" />}
 
       <section
         aria-label="Lo pendiente"
@@ -135,16 +158,38 @@ function DatosDelAlumno({ alumno }: { alumno: CuentaPortal['alumnos'][number] })
                   <span aria-hidden className="material-symbols-outlined text-gray-400">
                     {ICONO_CONCEPTO[p.concepto]}
                   </span>
-                  <span className="min-w-0 flex-1 font-medium text-gray-900">{p.detalle}</span>
+                  <span className="min-w-0 flex-1 font-medium text-gray-900">
+                    {p.detalle}
+                    {p.enRevision && <span className="block text-xs font-medium text-amber-800">En revisión</span>}
+                  </span>
                   <span className="font-semibold text-gray-900 tabular-nums">{pesos(p.monto)}</span>
                 </li>
               ))}
             </ul>
           )}
+          <AvisosDelPortal avisos={datos.avisos} alRetirar={retirarAviso} />
           {transferencia && <DatosParaTransferir datos={transferencia} />}
+          {porAvisar.length > 0 && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-gray-200 px-5 py-4 sm:px-6">
+              <Boton onClick={() => setAvisandoPago(true)}>Ya transferí</Boton>
+              <p className="min-w-0 flex-1 basis-52 text-sm text-gray-600">Avisale al club con el número de operación o una foto. Cuando lo confirme, figura como pagado.</p>
+            </div>
+          )}
           {alDia && !transferencia && <p className="px-5 py-6 text-sm text-gray-500 sm:px-6">Cuando haya algo para pagar, lo vas a ver acá.</p>}
         </div>
       </section>
+
+      {avisandoPago && (
+        <AvisarTransferenciaModal
+          alumnoId={alumno.id}
+          pendientes={porAvisar}
+          alCerrar={() => setAvisandoPago(false)}
+          alAvisar={async () => {
+            avisar('Aviso enviado al club')
+            await recargar()
+          }}
+        />
+      )}
 
       <AccesoDirecto sitio="portal" />
 
@@ -217,7 +262,6 @@ function DatosParaTransferir({ datos }: { datos: NonNullable<DetallePortal['tran
         ))}
       </dl>
       {datos.titular && <p className="mt-1 text-sm text-gray-600">A nombre de {datos.titular}.</p>}
-      <p className="mt-1 text-sm text-gray-600">Después mandale el comprobante al club. El pago se ve acá cuando el club lo registra.</p>
     </div>
   )
 }

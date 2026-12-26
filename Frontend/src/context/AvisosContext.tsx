@@ -7,6 +7,7 @@ export interface PedidoConfirmacion {
   titulo: string;
   mensaje: string;
   textoConfirmar: string; // el botón dice lo que va a pasar ("Eliminar", "Dar de baja")
+  tono?: 'destructivo' | 'positivo'; // por defecto, destructivo (botón rojo)
 }
 
 export interface AvisosContextValor {
@@ -54,7 +55,7 @@ export function AvisosProvider({ children }: { children: ReactNode }) {
           <Boton variante="secundario" autoFocus onClick={cancelar}>
             Cancelar
           </Boton>
-          <Boton variante="destructivo" onClick={() => cerrar(true)}>
+          <Boton variante={pedido?.tono === 'positivo' ? 'primario' : 'destructivo'} onClick={() => cerrar(true)}>
             {pedido?.textoConfirmar}
           </Boton>
         </div>

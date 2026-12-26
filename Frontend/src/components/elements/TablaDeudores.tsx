@@ -47,6 +47,7 @@ export function TablaDeudores({ deudores, mes, conContacto = false, alRegistrarP
         <div className="flex flex-col items-end gap-0.5">
           <span className="text-gray-700">{pesosODash(d.debeCuota)}</span>
           {d.estadoCuota && <EtiquetaEstado estado={d.estadoCuota} />}
+          {d.cuotaEnRevision && <span className="text-xs font-medium text-amber-800">Avisó que transfirió</span>}
         </div>
       ),
       valorOrden: (d) => d.debeCuota,

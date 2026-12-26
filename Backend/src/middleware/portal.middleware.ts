@@ -30,10 +30,10 @@ export async function requiereCuentaPortal(req: Request, res: Response, next: Ne
 
 // La demo es pública: se entra con las cuentas ficticias, pero no se crean cuentas (datos de personas reales) ni
 // se cambian contraseñas compartidas.
-const PERMITIDO_EN_DEMO = new Set(['/login', '/logout']);
+const PERMITIDO_EN_DEMO = /^\/(login|logout|alumnos\/[^/]+\/avisos)$/;
 
 export function sinPortalEnDemo(req: Request, res: Response, next: NextFunction) {
-  if (req.method !== 'GET' && !PERMITIDO_EN_DEMO.has(req.path) && esDemo()) {
+  if (req.method !== 'GET' && !PERMITIDO_EN_DEMO.test(req.path) && esDemo()) {
     res.status(403).json({ error: 'En la demo no se pueden crear ni modificar cuentas del portal' });
     return;
   }

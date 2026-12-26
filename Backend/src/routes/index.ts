@@ -16,6 +16,7 @@ import { usuariosRouter } from './usuarios.routes.js';
 import { portalRouter } from './portal.routes.js';
 import { accesosPortalRouter } from './accesosPortal.routes.js';
 import { exportarRouter } from './exportar.routes.js';
+import { avisosTransferenciaRouter } from './avisosTransferencia.routes.js';
 
 export const apiRouter = Router();
 
@@ -35,6 +36,7 @@ apiRouter.use('/auditoria', auditoriaRouter);
 apiRouter.use('/usuarios', usuariosRouter);
 apiRouter.use('/accesos-portal', accesosPortalRouter);
 apiRouter.use('/exportar', exportarRouter);
+apiRouter.use('/avisos-transferencia', avisosTransferenciaRouter);
 // Portal de alumnos: cuentas y sesión propias, separadas de las del club.
 apiRouter.use('/portal', portalRouter);
 

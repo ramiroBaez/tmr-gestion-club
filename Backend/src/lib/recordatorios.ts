@@ -2,6 +2,7 @@
 // tenga algo pendiente y el 15 a quien siga debiendo. Incluyen cuotas, clases y torneos, y el alias.
 import { TIPOS_VINCULO_PORTAL } from '../constants/tipoVinculoPortal.constants.js';
 import { ACCIONES_AUDITORIA } from './auditoria.js';
+import { movimientosEnRevision } from './avisosTransferencia.js';
 import { obtenerConfiguracionGeneral } from './configuracion.js';
 import { correoConfigurado, correoDeRecordatorio, enviarCorreo } from './correo.js';
 import { obtenerDetalleAlumno } from './detalleAlumno.js';
@@ -61,7 +62,9 @@ export async function enviarRecordatorios(ahora = new Date()): Promise<number> {
       for (const { tipo, alumno } of cuenta.vinculos) {
         // Si el alumno tiene un tutor con cuenta, el recordatorio es solo para el tutor.
         if (tipo === TIPOS_VINCULO_PORTAL.ALUMNO && alumno.vinculosPortal.some((v) => v.tipo === TIPOS_VINCULO_PORTAL.TUTOR)) continue;
-        const pendientes = (await obtenerDetalleAlumno(alumno))?.pendientes ?? [];
+        // Lo que ya avisaron que transfirieron no se reclama mientras el club lo revisa.
+        const enRevision = await movimientosEnRevision({ alumnoId: alumno.id });
+        const pendientes = ((await obtenerDetalleAlumno(alumno))?.pendientes ?? []).filter((p) => !enRevision.has(p.id));
         if (pendientes.length > 0) alumnos.push({ nombreCompleto: alumno.nombreCompleto, pendientes });
       }
       if (alumnos.length === 0) continue;

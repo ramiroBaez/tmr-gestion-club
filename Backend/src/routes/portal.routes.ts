@@ -1,8 +1,9 @@
-import { Router, type CookieOptions, type Response } from 'express';
+import { Router, type CookieOptions, type Request, type Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { LARGO_MAXIMO_PASSWORD, problemaConPassword } from '../constants/password.constants.js';
 import { ACCIONES_AUDITORIA, anotarAuditoria } from '../lib/auditoria.js';
+import { avisosParaPortal, crearAviso, MAXIMO_BASE64_FOTO, movimientosEnRevision, retirarAviso } from '../lib/avisosTransferencia.js';
 import { obtenerConfiguracionGeneral } from '../lib/configuracion.js';
 import { correoConfigurado } from '../lib/correo.js';
 import { obtenerDetalleAlumno } from '../lib/detalleAlumno.js';
@@ -136,23 +137,64 @@ portalRouter.get('/me', requiereCuentaPortal, async (req, res) => {
 
 // ---- Mi cuenta ----
 
-portalRouter.get('/alumnos/:id', requiereCuentaPortal, async (req, res) => {
-  const anio = req.query.anio === undefined ? undefined : Number(req.query.anio);
-  if (anio !== undefined && !Number.isInteger(anio)) throw new ErrorPortal(400, 'Año inválido');
-  // El alumno se busca siempre a través del vínculo: de uno ajeno se responde igual que si no existiera.
+// El alumno se busca siempre a través del vínculo: de uno ajeno se responde igual que si no existiera.
+async function alumnoDeLaCuenta(req: Request) {
   const vinculo = await prisma.vinculoPortal.findUnique({
     where: { cuentaId_alumnoId: { cuentaId: req.cuentaPortal!.id, alumnoId: String(req.params.id) } },
     include: { alumno: true },
   });
   if (!vinculo) throw new ErrorPortal(404, 'Alumno no encontrado');
-  const detalle = await obtenerDetalleAlumno(vinculo.alumno, anio);
+  return vinculo.alumno;
+}
+
+portalRouter.get('/alumnos/:id', requiereCuentaPortal, async (req, res) => {
+  const anio = req.query.anio === undefined ? undefined : Number(req.query.anio);
+  if (anio !== undefined && !Number.isInteger(anio)) throw new ErrorPortal(400, 'Año inválido');
+  const alumno = await alumnoDeLaCuenta(req);
+  const detalle = await obtenerDetalleAlumno(alumno, anio);
   if (!detalle) throw new ErrorPortal(404, 'No hay movimientos en ese año');
   const { aliasTransferencia, cbuTransferencia, titularTransferencia } = await obtenerConfiguracionGeneral();
+  const { pendientes, ...resto } = detalleParaPortal(detalle);
+  const enRevision = await movimientosEnRevision({ alumnoId: alumno.id });
   res.json({
-    ...detalleParaPortal(detalle),
+    ...resto,
+    pendientes: pendientes.map((p) => ({ ...p, enRevision: enRevision.has(p.id) })),
+    avisos: await avisosParaPortal(alumno.id, req.cuentaPortal!.id, pendientes.map((p) => p.id)),
     transferencia:
       aliasTransferencia || cbuTransferencia ? { alias: aliasTransferencia, cbu: cbuTransferencia, titular: titularTransferencia } : null,
   });
+});
+
+// "Ya transferí": avisa lo que se pagó por transferencia. No toca la deuda hasta que el club lo confirma.
+const avisoSchema = z.object({
+  movimientos: z.array(z.string().min(1).max(100)).min(1, 'Elegí qué pagaste').max(50),
+  fecha: z.iso.date({ error: 'Elegí la fecha de la transferencia' }),
+  numeroOperacion: z
+    .string()
+    .trim()
+    .max(60, 'El número de operación es demasiado largo')
+    .nullish()
+    .transform((n) => n || null),
+  foto: z.string().max(MAXIMO_BASE64_FOTO, 'La foto es demasiado pesada').nullish(), // JPEG en base64
+});
+
+portalRouter.post('/alumnos/:id/avisos', requiereCuentaPortal, limitarPorIp(60), async (req, res) => {
+  const datos = avisoSchema.safeParse(req.body);
+  if (!datos.success) {
+    res.status(400).json({ error: datos.error.flatten() });
+    return;
+  }
+  const alumno = await alumnoDeLaCuenta(req);
+  const { id, descripcion } = await crearAviso(alumno, req.cuentaPortal!, datos.data);
+  anotarAuditoria(res, { accion: ACCIONES_AUDITORIA.AVISAR_TRANSFERENCIA, nombreUsuario: req.cuentaPortal!.nombre, registroId: id, descripcion, sinDatos: true });
+  res.status(201).json({ id });
+});
+
+portalRouter.delete('/avisos/:id', requiereCuentaPortal, async (req, res) => {
+  const id = String(req.params.id);
+  const descripcion = await retirarAviso(id, req.cuentaPortal!.id);
+  anotarAuditoria(res, { nombreUsuario: req.cuentaPortal!.nombre, registroId: id, descripcion, sinDatos: true });
+  res.status(204).send();
 });
 
 // ---- Contraseña ----

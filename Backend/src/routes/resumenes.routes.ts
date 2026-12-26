@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { requiereAutenticacion, requiereRol } from '../middleware/auth.middleware.js';
 import { ROLES_GESTION } from '../constants/rolUsuario.constants.js';
+import { movimientosEnRevision } from '../lib/avisosTransferencia.js';
 import { obtenerConfiguracionGeneral, obtenerMesActual } from '../lib/configuracion.js';
 import {
   calcularDeudoresDelMes,
@@ -37,7 +38,11 @@ resumenesRouter.use(requiereAutenticacion);
 resumenesRouter.get('/cobrar', async (req, res) => {
   const filtros = await leerFiltros(req, res);
   if (!filtros) return;
-  const deudores = calcularDeudoresDelMes(await cargarDatosDelAnio(filtros.anio), filtros.mes);
+  const enRevision = await movimientosEnRevision();
+  const deudores = calcularDeudoresDelMes(await cargarDatosDelAnio(filtros.anio), filtros.mes).map((d) => ({
+    ...d,
+    cuotaEnRevision: d.cuotaId !== null && enRevision.has(d.cuotaId), // la familia avisó que transfirió
+  }));
   res.json({
     ...filtros,
     totalACobrar: deudores.reduce((total, d) => total + d.total, 0),

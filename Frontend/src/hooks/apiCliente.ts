@@ -1,6 +1,9 @@
 // En producción las rutas son relativas: Vercel reescribe /api/* hacia el backend (mismo origen para la cookie).
 const URL_BASE_API = import.meta.env.VITE_API_URL ?? (import.meta.env.PROD ? '' : 'http://localhost:4000');
 
+// Dirección completa de una ruta de la API, para usarla en una etiqueta <img>.
+export const urlDeApi = (ruta: string) => `${URL_BASE_API}${ruta}`;
+
 export class ErrorApi extends Error {
   status: number;
 

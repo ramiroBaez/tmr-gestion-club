@@ -23,6 +23,9 @@ export const ACCIONES_AUDITORIA = {
   RESTABLECER_PASSWORD: 'Restablecer contraseña',
   ENVIAR_RECORDATORIOS: 'Enviar recordatorios',
   DESCARGAR: 'Descargar',
+  AVISAR_TRANSFERENCIA: 'Avisar transferencia',
+  CONFIRMAR_TRANSFERENCIA: 'Confirmar transferencia',
+  RECHAZAR_TRANSFERENCIA: 'Rechazar transferencia',
 } as const;
 
 export interface DetalleAuditoria {
@@ -53,6 +56,7 @@ const SECCIONES: Record<string, string> = {
   portal: 'Portal de alumnos',
   'accesos-portal': 'Portal de alumnos',
   exportar: 'Descargas',
+  'avisos-transferencia': 'Transferencias',
 };
 
 const ACCION_POR_METODO: Record<string, string> = {

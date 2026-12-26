@@ -12,6 +12,7 @@ const TODO = 'Todo';
 export const PERMISOS_POR_ROL: PermisoDeRol[] = [
   { seccion: 'Panel del mes', permisos: { ADMIN: 'Ingresos, egresos, ganancia y quién debe', JEFE: 'Ingresos, egresos, ganancia y quién debe', AYUDANTE: 'Solo quién debe' } },
   { seccion: 'Cobrar', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: 'Registrar pagos y deshacer los suyos del día' } },
+  { seccion: 'Confirmar transferencias avisadas', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: null } },
   { seccion: 'Alumnos', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: 'Cargar, editar y borrar, sin ver la deuda' } },
   { seccion: 'Ficha del alumno (año y deuda)', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: null } },
   { seccion: 'Invitar alumnos al portal', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: null } },

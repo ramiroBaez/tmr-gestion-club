@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AvisosTransferencia } from '../components/cards/AvisosTransferencia'
 import { TarjetaResumen } from '../components/cards/TarjetaResumen'
 import { Avatar } from '../components/elements/Avatar'
 import { CLASE_CAMPO_FILTRO, Filtro } from '../components/elements/Filtro'
@@ -135,6 +136,12 @@ export function CobrarPage() {
           </select>
         </Filtro>
       </div>
+
+      {esGestion && (
+        <div className="mb-6 empty:hidden">
+          <AvisosTransferencia alCambiar={recargar} />
+        </div>
+      )}
 
       {cargando && !datos && <Cargando />}
       {error && <MensajeError mensaje={error} />}
