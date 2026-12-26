@@ -1,5 +1,6 @@
 import type { Mes } from '../constants/mes.constants';
 import type { MedioDePago } from '../constants/medioDePago.constants';
+import type { RecibidoPor } from '../constants/recibidoPor.constants';
 import type { EstadoPagoCuota } from '../constants/estadoPagoCuota.constants';
 import type { TipoCuota } from '../constants/tipoCuota.constants';
 
@@ -11,6 +12,7 @@ export interface PagoCuota {
   pago: boolean; // "Pagó" (0/1) en el Excel
   fechaPago: string | null; // YYYY-MM-DD; solo si pago === true (se completa con hoy, editable)
   medioDePago: MedioDePago | null; // solo si pago === true
+  recibidoPor?: RecibidoPor | null; // quién recibió el efectivo; al portal no se manda
   cuota: number; // con descuento familiar o beca; congelada al pagar, si no sigue a la Configuración vigente
   cobrado: number; // sin pago parcial (igual que el Excel): pago ? cuota : 0
   estado: EstadoPagoCuota; // derivado (no se persiste): depende de la fecha de hoy

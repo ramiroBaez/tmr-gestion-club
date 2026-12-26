@@ -9,17 +9,17 @@ import { usePortal } from '../../hooks/usePortal'
 const TEXTOS = {
   'confirmar-email': {
     titulo: 'Confirmá tu email',
-    descripcion: 'Así te pueden llegar los recordatorios de pago del club.',
+    descripcion: 'Así te pueden llegar los comprobantes y los recordatorios de pago del club.',
     boton: 'Confirmar mi email',
     tituloListo: 'Email confirmado',
-    listo: 'Cuando haya algo pendiente de pago, te va a llegar un recordatorio. Podés dejar de recibirlos cuando quieras.',
+    listo: 'Te van a llegar los comprobantes de tus pagos y un recordatorio cuando haya algo pendiente. Podés dejar de recibirlos cuando quieras.',
   },
   'baja-recordatorios': {
     titulo: 'Recordatorios de pago',
     descripcion: '¿Querés dejar de recibirlos por mail? Lo pendiente lo seguís viendo en el portal.',
     boton: 'Dejar de recibirlos',
     tituloListo: 'Listo',
-    listo: 'No te van a llegar más recordatorios. Si cambiás de idea, los volvés a prender desde el portal.',
+    listo: 'No te van a llegar más recordatorios ni comprobantes. Si cambiás de idea, los volvés a prender desde el portal.',
   },
 }
 

@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { CampoRecibidoPor } from '../components/elements/CampoRecibidoPor'
 import { EtiquetaEstado } from '../components/elements/EtiquetaEstado'
 import { CLASE_CAMPO_FILTRO, Filtro } from '../components/elements/Filtro'
 import { FiltroSegmentado } from '../components/elements/FiltroSegmentado'
@@ -10,7 +11,7 @@ import type { ColumnaTabla } from '../components/elements/Tabla'
 import { VALORES_ESTADO_PAGO_CUOTA, type EstadoPagoCuota } from '../constants/estadoPagoCuota.constants'
 import { FORMAS_PAGO_CUOTA } from '../constants/formaPagoCuota.constants'
 import { ElegirFormaPago } from '../components/elements/ElegirFormaPago'
-import { FORMATO_PESOS, fechaDeHoyIso } from '../constants/formato.constants'
+import { FORMATO_PESOS, fechaDeHoyIso, vacioAIndefinido } from '../constants/formato.constants'
 import { VALORES_MEDIO_DE_PAGO } from '../constants/medioDePago.constants'
 import { VALORES_MES, type Mes } from '../constants/mes.constants'
 import { ErrorApi } from '../hooks/apiCliente'
@@ -24,6 +25,7 @@ function valoresDeFila(cuota: PagoCuotaConAlumno): PagoCuotaActualizarInput {
     pago: cuota.pago,
     fechaPago: cuota.fechaPago ?? '',
     medioDePago: cuota.medioDePago ?? undefined,
+    recibidoPor: cuota.recibidoPor ?? undefined,
     formaPago: cuota.clasesPagadas ? FORMAS_PAGO_CUOTA.CLASES : FORMAS_PAGO_CUOTA.MES,
     clasesPagadas: cuota.clasesPagadas,
     noVino: cuota.noVino,
@@ -112,7 +114,7 @@ function FilaCuota({ cuota, alGuardar, modo }: FilaCuotaProps) {
         <select
           aria-label="Medio de pago"
           className="rounded-lg border border-gray-300 bg-white shadow-xs px-2 py-1 text-sm"
-          {...register('medioDePago', { setValueAs: (valor) => valor || undefined })}
+          {...register('medioDePago', { setValueAs: vacioAIndefinido })}
         >
           <option value="">Elegir…</option>
           {VALORES_MEDIO_DE_PAGO.map((medio) => (
@@ -124,6 +126,7 @@ function FilaCuota({ cuota, alGuardar, modo }: FilaCuotaProps) {
       ) : (
         <span className="text-gray-400">—</span>
       )}
+      {pago && <CampoRecibidoPor compacto medio={watch('medioDePago')} registro={register('recibidoPor', { setValueAs: vacioAIndefinido })} />}
       {errors.medioDePago && <p className="mt-1 text-xs text-red-600">{errors.medioDePago.message}</p>}
     </>
   )
@@ -199,7 +202,7 @@ function FilaCuota({ cuota, alGuardar, modo }: FilaCuotaProps) {
           {cuota.clasesPagadas ? ` · ${cuota.clasesPagadas} clases` : ''}
         </p>
       </td>
-      <td className="px-3 py-2">
+      <td className="pl-3 pr-1 py-2">
         <div className="flex flex-col items-start gap-1 xl:flex-row xl:items-center xl:gap-2">
           <label className="flex items-center gap-2 text-gray-700">
             {checkPago} Pagó
@@ -209,15 +212,15 @@ function FilaCuota({ cuota, alGuardar, modo }: FilaCuotaProps) {
           {pago && <div>{campoMedio}</div>}
         </div>
       </td>
-      <td className="px-3 py-2">
+      <td className="pl-3 pr-1 py-2">
         <EtiquetaEstado estado={cuota.estado} />
         <p className="mt-0.5 text-xs text-gray-500">
           Cobrado {FORMATO_PESOS.format(cuota.cobrado)}
           {!cuota.activoEseMes && cuota.estado !== 'Inactivo' && ' · No activo ese mes'}
         </p>
       </td>
-      <td className="px-3 py-2 text-center">{checkNoVino}</td>
-      <td className="px-3 py-2 text-right">{botonGuardar}</td>
+      <td className="px-1 py-2 text-center">{checkNoVino}</td>
+      <td className="pl-1 pr-3 py-2 text-right">{botonGuardar}</td>
     </tr>
   )
 }

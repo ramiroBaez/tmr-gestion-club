@@ -53,7 +53,8 @@ function PagosDeHoy({
             <div className="min-w-0 flex-1">
               <p className="font-medium text-gray-900">{cobro.alumno.nombreCompleto}</p>
               <p className="text-xs text-gray-500">
-                Cuota de {cobro.mes} · {cobro.medioDePago} · {FORMATO_HORA.format(new Date(cobro.registradoEn))}
+                Cuota de {cobro.mes} · {cobro.medioDePago}
+                {cobro.recibidoPor && ` (recibió ${cobro.recibidoPor})`} · {FORMATO_HORA.format(new Date(cobro.registradoEn))}
                 {esGestion && cobro.registradoPor && ` · registró ${cobro.registradoPor}`}
               </p>
             </div>

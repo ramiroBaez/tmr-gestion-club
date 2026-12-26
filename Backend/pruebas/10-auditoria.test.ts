@@ -44,11 +44,11 @@ test('Alta y edición de un alumno: quién, qué y el antes/después', async () 
 test('Pagar una cuota queda registrado con el monto y el medio de pago', async () => {
   const { id } = await crearAlumno(admin, { nombreCompleto: 'Pagador, Pedro' });
   const cuota = (await cuotasDe(admin, id)).find((c) => c.mes === MES_ACTUAL);
-  const r = await admin.put(`/api/pagos/${cuota.id}`, { pago: true, medioDePago: 'Efectivo', noVino: false });
+  const r = await admin.put(`/api/pagos/${cuota.id}`, { pago: true, medioDePago: 'Efectivo', recibidoPor: 'Matias', noVino: false });
   assert.equal(r.status, 200);
   const registro = await esperarRegistro((x) => x.registroId === cuota.id, 'pago de cuota');
   assert.equal(registro.seccion, 'Cuotas');
-  assert.match(registro.descripcion, new RegExp(`^Marcó como pagada la cuota de ${MES_ACTUAL} ${ANIO} de Pagador, Pedro \\(.+, Efectivo\\)$`));
+  assert.match(registro.descripcion, new RegExp(`^Marcó como pagada la cuota de ${MES_ACTUAL} ${ANIO} de Pagador, Pedro \\(.+, Efectivo, recibió Matias\\)$`));
   assert.deepEqual(registro.cambios.pago, { antes: false, despues: true });
 });
 

@@ -24,9 +24,11 @@ import {
   solicitarRecuperacionPortal,
 } from '../lib/portal.js';
 import { prisma } from '../lib/prisma.js';
+import { recibosDelAlumno } from '../lib/recibos.js';
 import { emailSchema } from '../lib/usuarios.js';
 import { COOKIE_PORTAL, manejarErrorPortal, requiereCuentaPortal, sinPortalEnDemo } from '../middleware/portal.middleware.js';
 import { limitarPorIp } from '../middleware/seguridad.middleware.js';
+import { responderPdf } from './recibos.routes.js';
 
 // Portal de alumnos: todo lo que puede pedir una cuenta de alumno o tutor está en este archivo.
 export const portalRouter = Router();
@@ -159,6 +161,7 @@ portalRouter.get('/alumnos/:id', requiereCuentaPortal, async (req, res) => {
   res.json({
     ...resto,
     pendientes: pendientes.map((p) => ({ ...p, enRevision: enRevision.has(p.id) })),
+    recibos: await recibosDelAlumno(alumno.id),
     avisos: await avisosParaPortal(alumno.id, req.cuentaPortal!.id, pendientes.map((p) => p.id)),
     transferencia:
       aliasTransferencia || cbuTransferencia ? { alias: aliasTransferencia, cbu: cbuTransferencia, titular: titularTransferencia } : null,
@@ -189,6 +192,11 @@ portalRouter.post('/alumnos/:id/avisos', requiereCuentaPortal, limitarPorIp(60),
   anotarAuditoria(res, { accion: ACCIONES_AUDITORIA.AVISAR_TRANSFERENCIA, nombreUsuario: req.cuentaPortal!.nombre, registroId: id, descripcion, sinDatos: true });
   res.status(201).json({ id });
 });
+
+// Solo los vigentes de sus alumnos; de uno ajeno se responde igual que si no existiera.
+portalRouter.get('/recibos/:id/pdf', requiereCuentaPortal, (req, res) =>
+  responderPdf(res, { id: String(req.params.id), anuladoEn: null, alumno: { vinculosPortal: { some: { cuentaId: req.cuentaPortal!.id } } } }),
+);
 
 portalRouter.delete('/avisos/:id', requiereCuentaPortal, async (req, res) => {
   const id = String(req.params.id);

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requiereAutenticacion, requiereRol } from '../middleware/auth.middleware.js';
 import { ROLES_GESTION } from '../constants/rolUsuario.constants.js';
 import { movimientosEnRevision } from '../lib/avisosTransferencia.js';
+import { calcularEfectivoRecibido } from '../lib/efectivoRecibido.js';
 import { obtenerConfiguracionGeneral, obtenerMesActual } from '../lib/configuracion.js';
 import {
   calcularDeudoresDelMes,
@@ -56,6 +57,13 @@ resumenesRouter.get('/panel', requiereRol(...ROLES_GESTION), async (req, res) =>
   const filtros = await leerFiltros(req, res);
   if (!filtros) return;
   res.json(calcularPanelDelMes(await cargarDatosDelAnio(filtros.anio), filtros.mes));
+});
+
+// Efectivo que recibió cada persona en el mes: se muestra en Sueldos → solo Admin y Jefe.
+resumenesRouter.get('/efectivo-recibido', requiereRol(...ROLES_GESTION), async (req, res) => {
+  const filtros = await leerFiltros(req, res);
+  if (!filtros) return;
+  res.json(await calcularEfectivoRecibido(filtros.anio, filtros.mes));
 });
 
 // Hoja "Resumen anual" → solo Admin.

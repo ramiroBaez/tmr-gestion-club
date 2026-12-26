@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { VALORES_MES } from '../../constants/mes.constants';
 import { VALORES_MEDIO_DE_PAGO } from '../../constants/medioDePago.constants';
+import { VALORES_RECIBIDO_POR } from '../../constants/recibidoPor.constants';
 import { VALORES_ESTADO_PAGO_CUOTA } from '../../constants/estadoPagoCuota.constants';
 import { FORMAS_PAGO_CUOTA, VALORES_FORMA_PAGO_CUOTA } from '../../constants/formaPagoCuota.constants';
 
@@ -33,6 +34,7 @@ export const pagoCuotaActualizarSchema = z
     pago: z.boolean(),
     fechaPago: z.union([z.iso.date(), z.literal('')]).optional(),
     medioDePago: z.enum(VALORES_MEDIO_DE_PAGO).optional(),
+    recibidoPor: z.enum(VALORES_RECIBIDO_POR).optional(), // solo en efectivo
     formaPago: z.enum(VALORES_FORMA_PAGO_CUOTA),
     clasesPagadas: z.number().nullish(),
     noVino: z.boolean(),

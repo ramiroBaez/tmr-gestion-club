@@ -70,6 +70,7 @@ export async function armarExcelDelAnio(anio: number): Promise<Buffer> {
         { encabezado: 'Cobrado', valor: (c) => c.cobrado, formato: 'pesos' },
         { encabezado: 'Fecha de pago', valor: (c) => c.fechaPago?.toISOString().slice(0, 10), formato: 'fecha', ancho: 17 },
         { encabezado: 'Medio de pago', valor: (c) => c.medioDePago, ancho: 17 },
+        { encabezado: 'Recibió', valor: (c) => c.recibidoPor },
         { encabezado: 'Clases pagadas', valor: (c) => c.clasesPagadas, formato: 'numero', ancho: 17 },
       ],
       cuotas,

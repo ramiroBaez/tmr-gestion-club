@@ -31,7 +31,7 @@ before(async () => {
   const b = await crearAlumno(admin, { nombreCompleto: 'B, Alumno', esFamiliar: true });
   await crearAlumno(admin, { nombreCompleto: 'C, Alumno', activo: false });
   const cuotaA = (await cuotasDe(admin, a.id))[INDICE_MES_ACTUAL];
-  await admin.put(`/api/pagos/${cuotaA.id}`, { pago: true, medioDePago: 'Efectivo', noVino: false });
+  await admin.put(`/api/pagos/${cuotaA.id}`, { pago: true, medioDePago: 'Efectivo', recibidoPor: 'Matias', noVino: false });
   if (PRECIO_CLASE(MES_ACTUAL) > 0) {
     await admin.post('/api/clases', { fecha: FECHA_HOY, alumnoId: a.id, pago: true, medioDePago: 'Transferencia' });
   }

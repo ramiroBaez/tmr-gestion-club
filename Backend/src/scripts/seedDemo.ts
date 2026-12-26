@@ -34,6 +34,7 @@ const { generarMesesDelFijo } = await import('../lib/gastosFijos.js');
 const { calcularMontoAPagar } = await import('../lib/torneos.js');
 const { VALORES_MES } = await import('../constants/mes.constants.js');
 const { MEDIOS_DE_PAGO } = await import('../constants/medioDePago.constants.js');
+const { VALORES_RECIBIDO_POR } = await import('../constants/recibidoPor.constants.js');
 const { CATEGORIAS_DIVISION_ALUMNO, VALORES_CATEGORIA_DIVISION_ALUMNO } = await import(
   '../constants/categoriaDivisionAlumno.constants.js'
 );
@@ -41,6 +42,7 @@ const { TIPOS_CUOTA } = await import('../constants/tipoCuota.constants.js');
 const { TIPOS_INSCRIPCION_TORNEO } = await import('../constants/tipoInscripcionTorneo.constants.js');
 const { TIPOS_VINCULO_PORTAL } = await import('../constants/tipoVinculoPortal.constants.js');
 const { obtenerDetalleAlumno } = await import('../lib/detalleAlumno.js');
+const { emitirRecibo } = await import('../lib/recibos.js');
 const { crearAviso } = await import('../lib/avisosTransferencia.js');
 const { ESTADOS_SUELDO } = await import('../constants/estadoSueldo.constants.js');
 
@@ -99,6 +101,8 @@ const diaDe = (indiceMes: number, desde = 1, hasta = 20) => {
   const dia = faker.number.int({ min: desde, max: hasta });
   return new Date(Date.UTC(anio, indiceMes, indiceMes === mesHoy ? Math.min(dia, hoy.getDate()) : dia));
 };
+let turno = 0;
+const quienRecibe = (medioDePago: string | null) => (medioDePago === MEDIOS_DE_PAGO.EFECTIVO ? VALORES_RECIBIDO_POR[turno++ % VALORES_RECIBIDO_POR.length] : null);
 const enDias = (dias: number) => new Date(Date.UTC(anio, mesHoy, hoy.getDate() + dias));
 
 for (const { nombreUsuario, password, rol } of USUARIOS_DEMO) {
@@ -175,14 +179,17 @@ for (const cuota of cuotasDelAnio) {
   const porClases = paga && indice % 11 === 3 ? faker.number.int({ min: 2, max: 3 }) : null;
   const precioClase = configuracion.preciosClaseSuelta.find((p) => p.mes === cuota.mes)!.precio;
   const monto = porClases ? porClases * precioClase : calcularCuotaVigente(configuracion, cuota.mes, alumno.esFamiliar, alumno);
+  const fechaPago = paga ? diaDe(Math.min(i, mesHoy)) : null;
+  const medioDePago = paga ? medio() : null;
   await prisma.pagoCuota.update({
     where: { id: cuota.id },
     data: {
       noVino,
       activoEseMes,
       pago: paga,
-      fechaPago: paga ? diaDe(Math.min(i, mesHoy)) : null,
-      medioDePago: paga ? medio() : null,
+      fechaPago,
+      medioDePago,
+      recibidoPor: quienRecibe(medioDePago),
       cuota: paga ? monto : 0,
       cobrado: paga ? monto : 0,
       clasesPagadas: porClases,
@@ -195,13 +202,17 @@ for (let i = 0; i <= mesHoy; i++) {
   const precio = configuracion.preciosClaseSuelta.find((p) => p.mes === VALORES_MES[i])!.precio;
   for (let n = 0; n < (i === mesHoy ? 6 : 3); n++) {
     const pago = i < mesHoy || n % 3 !== 0;
+    const alumnoId = alumnos[faker.number.int({ min: 0, max: 33 })].id;
+    const fecha = diaDe(i, 2, 27);
+    const medioDePago = pago ? medio() : null;
     await prisma.claseSuelta.create({
       data: {
-        alumnoId: alumnos[faker.number.int({ min: 0, max: 33 })].id,
-        fecha: diaDe(i, 2, 27),
+        alumnoId,
+        fecha,
         mes: VALORES_MES[i],
         pago,
-        medioDePago: pago ? medio() : null,
+        medioDePago,
+        recibidoPor: quienRecibe(medioDePago),
         precioPorClase: pago ? precio : 0,
         cobrado: pago ? precio : 0,
       },
@@ -314,6 +325,14 @@ const hijoQueDebe = deudas.slice(5, 7).find((d) => d.debe > 0);
 const debe = hijoQueDebe && (await obtenerDetalleAlumno(hijoQueDebe.alumno))?.pendientes[0];
 if (debe) {
   await crearAviso(hijoQueDebe.alumno, familia, { movimientos: [debe.id], fecha: new Date(Date.now() - 27 * 60 * 60 * 1000).toISOString().slice(0, 10), numeroOperacion: '48201937' });
+}
+
+// Comprobantes de pago de quienes entran al portal, en orden de pago.
+const conPortal = [alumnoDemo, alumnos[5], alumnos[6]];
+const pagadas = await prisma.pagoCuota.findMany({ where: { alumnoId: { in: conPortal.map((x) => x.id) }, pago: true }, orderBy: [{ fechaPago: 'asc' }, { id: 'asc' }] });
+for (const c of pagadas) {
+  const items = [{ concepto: 'Cuota', movimientoId: c.id, detalle: `Cuota de ${c.mes} ${c.anio}`, monto: c.cobrado }];
+  await prisma.$transaction((tx) => emitirRecibo(tx, { alumnoId: c.alumnoId, fecha: c.fechaPago, medioDePago: c.medioDePago, emitidoPor: 'admin-demo', items }));
 }
 
 // Actividad: algunos registros para que la página no aparezca vacía.

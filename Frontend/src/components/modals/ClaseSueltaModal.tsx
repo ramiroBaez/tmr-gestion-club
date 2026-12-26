@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { fechaDeHoyIso } from '../../constants/formato.constants'
+import { fechaDeHoyIso, vacioAIndefinido } from '../../constants/formato.constants'
 import { VALORES_MEDIO_DE_PAGO } from '../../constants/medioDePago.constants'
 import { ErrorApi } from '../../hooks/apiCliente'
 import type { Alumno } from '../../types/alumno'
@@ -9,6 +9,7 @@ import type { ClaseSueltaConAlumno } from '../../types/claseSuelta'
 import { claseSueltaFormSchema, type ClaseSueltaFormInput } from '../../types/schemas/claseSuelta.schema'
 import { Boton } from '../elements/Boton'
 import { CampoCheckbox } from '../elements/CampoCheckbox'
+import { CampoRecibidoPor } from '../elements/CampoRecibidoPor'
 import { CampoSelect } from '../elements/CampoSelect'
 import { SelectorAlumno } from '../elements/SelectorAlumno'
 import { CampoTexto } from '../elements/CampoTexto'
@@ -24,7 +25,7 @@ interface ClaseSueltaModalProps {
 
 function valoresIniciales(clase: ClaseSueltaConAlumno | null): ClaseSueltaFormInput {
   if (!clase) return { fecha: fechaDeHoyIso(), alumnoId: '', pago: false }
-  return { fecha: clase.fecha, alumnoId: clase.alumnoId, pago: clase.pago, medioDePago: clase.medioDePago ?? undefined }
+  return { fecha: clase.fecha, alumnoId: clase.alumnoId, pago: clase.pago, medioDePago: clase.medioDePago ?? undefined, recibidoPor: clase.recibidoPor ?? undefined }
 }
 
 function FormularioClaseSuelta({ clase, alumnos, alCerrar, alGuardar }: Omit<ClaseSueltaModalProps, 'abierto'>) {
@@ -76,9 +77,10 @@ function FormularioClaseSuelta({ clase, alumnos, alCerrar, alGuardar }: Omit<Cla
             opciones={VALORES_MEDIO_DE_PAGO}
             textoVacio="Elegir…"
             error={errors.medioDePago?.message}
-            {...register('medioDePago', { setValueAs: (valor) => valor || undefined })}
+            {...register('medioDePago', { setValueAs: vacioAIndefinido })}
           />
         )}
+        {pago && <CampoRecibidoPor medio={watch('medioDePago')} registro={register('recibidoPor', { setValueAs: vacioAIndefinido })} />}
         <p className="mb-3 text-xs text-gray-500">
           El precio sale de Configuración según el mes de la clase y queda fijo cuando se marca como pagada.
         </p>

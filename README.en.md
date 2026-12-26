@@ -31,6 +31,10 @@ A web app to run a table tennis club: students, monthly fees, drop-in classes, e
 <td width="50%"><img src="docs/capturas/resumen-anual.png" alt="Yearly summary"><br><sub>Yearly summary</sub></td>
 <td width="50%"><img src="docs/capturas/login.png" alt="Demo sign-in"><br><sub>Demo sign-in</sub></td>
 </tr>
+<tr>
+<td width="50%"><img src="docs/capturas/portal.png" alt="Student portal"><br><sub>Student portal</sub></td>
+<td width="50%"><img src="docs/capturas/ficha.png" alt="Student profile"><br><sub>Student profile</sub></td>
+</tr>
 </table>
 
 ## Features
@@ -39,9 +43,10 @@ A web app to run a table tennis club: students, monthly fees, drop-in classes, e
 - **Students:** skill divisions, family groups with discounts, scholarships and exemptions.
 - **Fees:** full month or per class, with computed statuses (paid, due, upcoming, inactive, exempt).
 - **Collections:** this month's debtors, each with a ready-to-send WhatsApp reminder.
-- **Drop-in classes, recurring and one-off expenses, staff paid by the hour plus extras.**
+- **Drop-in classes, recurring and one-off expenses, staff paid by the hour plus extras.** Shows how much cash each staff member collected in the month.
 - **Tournaments:** sign-ups by category or age group, partial payments and closing.
-- **Yearly summary** and **audit log** (who changed what, before and after).
+- **Student portal:** fees, payments and balances, transfer reports and PDF receipts.
+- **Yearly summary** (with Excel export) and **audit log** (who changed what, before and after).
 - **Importer** for the original spreadsheets (samples in [`ejemplos/`](ejemplos/)).
 
 ## Stack
@@ -62,7 +67,7 @@ browser ──► Vercel (web + https + /api) ──► Render (API) ──► N
 - **Monorepo** with two independent npm packages: `Frontend/` and `Backend/`.
 - **Deployment:** Vercel serves the web app and rewrites `/api` to the backend on Render, keeping the session same-site. The demo is a second deployment of the same code with its own database.
 - **Authentication:** JWT in an `httpOnly`, `SameSite=Strict` cookie. No public sign-up: a script creates the first admin, who adds everyone else from the app. Forgotten passwords are reset through an emailed link.
-- **Student portal:** students, or their parents, join by invitation to see fees, payments and balances. Its accounts and sessions are separate from the staff ones, and it emails payment reminders.
+- **Student portal:** students, or their parents, join by invitation to see fees, payments and balances. Its accounts and sessions are separate from the staff ones, and it emails payment reminders. Families can report a bank transfer with its reference number or a photo, and staff confirm it. Every payment gets a numbered receipt, as a PDF and by email.
 - **Home screen shortcut:** both the staff app and the portal can be added to a phone or desktop.
 - **Roles:** Admin can do everything. Manager can too, except for users and roles. Assistant manages students, drop-in classes, sign-ups and collections, with no access to expenses, payroll, profit or settings.
 - **Audit:** every change is logged and kept for 2 years.

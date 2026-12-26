@@ -109,6 +109,7 @@ export function ClasesPage() {
             <p className="mt-0.5 text-xs text-gray-500">
               Cobrado {FORMATO_PESOS.format(clase.cobrado)}
               {clase.medioDePago && ` · ${clase.medioDePago}`}
+              {clase.recibidoPor && ` (recibió ${clase.recibidoPor})`}
             </p>
           )}
         </div>

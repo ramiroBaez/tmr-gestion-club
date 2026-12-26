@@ -143,7 +143,7 @@ test('Clase y saldo de un torneo juntos: si algo ya se pagó de otra forma, no s
   const clase = (await admin.post('/api/clases', { fecha: dia, alumnoId: ana, pago: false })).body;
   const torneo = (await admin.post('/api/torneos', { nombre: 'Apertura', tipoInscripcion: 'Por categoría', fecha: dia, lugar: 'Club', costoInscripcion: 9000, cerrado: false })).body;
   const inscripcion = (await admin.post('/api/inscripciones', { torneoId: torneo.id, alumnoId: ana, pagoParcial: 4000, pagoTotal: false })).body;
-  const pagarClase = (pago: boolean) => admin.put(`/api/clases/${clase.id}`, { fecha: dia, alumnoId: ana, pago, medioDePago: pago ? 'Efectivo' : undefined });
+  const pagarClase = (pago: boolean) => admin.put(`/api/clases/${clase.id}`, { fecha: dia, alumnoId: ana, pago, medioDePago: pago ? 'Efectivo' : undefined, recibidoPor: 'Matias' });
 
   assert.equal((await avisar({ movimientos: [inscripcion.id, clase.id] })).status, 201);
   const [aviso] = await enClub();

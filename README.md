@@ -31,6 +31,10 @@ Sistema web para administrar un club de tenis de mesa: alumnos, cuotas, clases s
 <td width="50%"><img src="docs/capturas/resumen-anual.png" alt="Resumen anual"><br><sub>Resumen anual</sub></td>
 <td width="50%"><img src="docs/capturas/login.png" alt="Ingreso a la demo"><br><sub>Ingreso a la demo</sub></td>
 </tr>
+<tr>
+<td width="50%"><img src="docs/capturas/portal.png" alt="Portal de alumnos"><br><sub>Portal de alumnos</sub></td>
+<td width="50%"><img src="docs/capturas/ficha.png" alt="Ficha del alumno"><br><sub>Ficha del alumno</sub></td>
+</tr>
 </table>
 
 ## Funcionalidades
@@ -39,9 +43,10 @@ Sistema web para administrar un club de tenis de mesa: alumnos, cuotas, clases s
 - **Alumnos:** divisiones, grupos familiares con descuento, becas y exenciones.
 - **Cuotas:** mes entero o pago por clases, con estados calculados (Pagó, Debe, Por vencer, Inactivo, Exento).
 - **Cobrar:** deudores del mes con recordatorio de WhatsApp listo para enviar.
-- **Clases sueltas, gastos fijos y variables, empleados y sueldos por hora con extras.**
+- **Clases sueltas, gastos fijos y variables, empleados y sueldos por hora con extras.** Muestra cuánto efectivo recibió cada persona del club en el mes.
 - **Torneos:** inscripciones por categoría o por edad, pagos parciales y cierre.
-- **Resumen anual** y **registro de actividad** (quién cambió qué, con el antes y el después).
+- **Portal de alumnos:** cuotas, pagos y pendientes, aviso de transferencia y comprobantes en PDF.
+- **Resumen anual** (se baja a Excel) y **registro de actividad** (quién cambió qué, con el antes y el después).
 - **Importador** de las planillas originales (hay ejemplos en [`ejemplos/`](ejemplos/)).
 
 ## Stack
@@ -62,7 +67,7 @@ navegador ──► Vercel (web + https + /api) ──► Render (API) ──►
 - **Monorepo** con dos paquetes npm independientes: `Frontend/` y `Backend/`.
 - **Despliegue:** Vercel sirve la web y reenvía `/api` al backend en Render, así la sesión queda en el mismo sitio. La demo es un segundo despliegue del mismo código, con su propia base.
 - **Autenticación:** JWT en una cookie `httpOnly` y `SameSite=Strict`. Sin registro público: el primer Admin se crea con un script y el resto desde la página "Usuarios y roles", con email y rol. Quien olvida la contraseña la recupera con un enlace por correo.
-- **Portal de alumnos:** cada alumno, o su madre, padre o tutor, entra por invitación y ve sus cuotas, pagos y pendientes. Usa cuentas y sesiones separadas de las del club, y manda recordatorios de pago por mail. Con "Ya transferí" avisa un pago con el número de operación o una foto, y el club lo confirma.
+- **Portal de alumnos:** cada alumno, o su madre, padre o tutor, entra por invitación y ve sus cuotas, pagos y pendientes. Usa cuentas y sesiones separadas de las del club, y manda recordatorios de pago por mail. Con "Ya transferí" avisa un pago con el número de operación o una foto, y el club lo confirma. Cada pago genera un comprobante numerado, en PDF y por mail.
 - **Acceso directo:** la gestión y el portal se pueden agregar a la pantalla de inicio del celular o la compu.
 - **Roles:** el Administrador accede a todo. El Jefe también, salvo a usuarios y roles. El Ayudante gestiona alumnos, clases sueltas, inscripciones y cobros, sin ver gastos, sueldos, ganancias ni configuración.
 - **Auditoría:** cada cambio queda registrado y se conserva 2 años.

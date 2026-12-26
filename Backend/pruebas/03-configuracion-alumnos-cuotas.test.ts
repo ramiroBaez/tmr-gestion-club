@@ -117,7 +117,7 @@ test('Cuota: pagar exige medio, completa la fecha con hoy, se corrige y se conge
   const sinMedio = await admin.put(`/api/pagos/${enero.id}`, { pago: true, noVino: false });
   assert.equal(sinMedio.status, 400);
 
-  const pagada = await admin.put(`/api/pagos/${enero.id}`, { pago: true, medioDePago: 'Efectivo', noVino: false });
+  const pagada = await admin.put(`/api/pagos/${enero.id}`, { pago: true, medioDePago: 'Efectivo', recibidoPor: 'Matias', noVino: false });
   assert.equal(pagada.status, 200);
   assert.equal(pagada.body.estado, 'Pagó');
   assert.equal(pagada.body.cobrado, CUOTA('Enero'));
@@ -185,7 +185,7 @@ test('Alumno: dar de baja cambia solo del mes actual en adelante; reactivar los 
 test('Alumno: no se borra si tiene una cuota pagada; sin movimientos se borra con sus cuotas', async () => {
   const conPago = await crearAlumno(admin, { nombreCompleto: 'Borrar, ConPago' });
   const enero = (await cuotasDe(admin, conPago.id))[0];
-  await admin.put(`/api/pagos/${enero.id}`, { pago: true, medioDePago: 'Efectivo', noVino: false });
+  await admin.put(`/api/pagos/${enero.id}`, { pago: true, medioDePago: 'Efectivo', recibidoPor: 'Matias', noVino: false });
   assert.equal((await admin.delete(`/api/alumnos/${conPago.id}`)).status, 409);
 
   const sinPago = await crearAlumno(admin, { nombreCompleto: 'Borrar, SinPago' });

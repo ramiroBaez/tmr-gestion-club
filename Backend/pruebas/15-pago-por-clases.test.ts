@@ -35,7 +35,7 @@ test('Pagar por clases: la cuota pasa a valer clases × precio de la clase suelt
   const cuota = await cuotaDe(id);
   assert.equal(cuota.precioClase, PRECIO_CLASE(MES), 'la fila trae el precio de la clase para calcular en pantalla');
 
-  const r = await admin.put(`/api/pagos/${cuota.id}`, { pago: true, medioDePago: 'Efectivo', clasesPagadas: 4, noVino: false });
+  const r = await admin.put(`/api/pagos/${cuota.id}`, { pago: true, medioDePago: 'Efectivo', recibidoPor: 'Matias', clasesPagadas: 4, noVino: false });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.clasesPagadas, 4);
   assert.equal(r.body.cuota, 4 * PRECIO_CLASE(MES));
@@ -60,13 +60,13 @@ test('Pagar por clases: la cuota pasa a valer clases × precio de la clase suelt
 test('Cambiar la forma de pago: de clases a mes entero recalcula; desmarcar limpia las clases', async () => {
   const { id } = await crearAlumno(admin, { nombreCompleto: 'Cambia, Forma' });
   const cuota = await cuotaDe(id);
-  await admin.put(`/api/pagos/${cuota.id}`, { pago: true, medioDePago: 'Efectivo', clasesPagadas: 2, noVino: false });
+  await admin.put(`/api/pagos/${cuota.id}`, { pago: true, medioDePago: 'Efectivo', recibidoPor: 'Matias', clasesPagadas: 2, noVino: false });
 
-  const entero = await admin.put(`/api/pagos/${cuota.id}`, { pago: true, medioDePago: 'Efectivo', noVino: false });
+  const entero = await admin.put(`/api/pagos/${cuota.id}`, { pago: true, medioDePago: 'Efectivo', recibidoPor: 'Matias', noVino: false });
   assert.equal(entero.body.clasesPagadas, null);
   assert.equal(entero.body.cuota, CUOTA(MES), 'pasa a mes entero');
 
-  const clases = await admin.put(`/api/pagos/${cuota.id}`, { pago: true, medioDePago: 'Efectivo', clasesPagadas: 3, noVino: false });
+  const clases = await admin.put(`/api/pagos/${cuota.id}`, { pago: true, medioDePago: 'Efectivo', recibidoPor: 'Matias', clasesPagadas: 3, noVino: false });
   assert.equal(clases.body.cuota, 3 * PRECIO_CLASE(MES));
 
   const sin = await admin.put(`/api/pagos/${cuota.id}`, { pago: false, clasesPagadas: 3, noVino: false });
@@ -79,12 +79,12 @@ test('Validaciones: cantidad positiva y entera, y precio de la clase cargado', a
   const { id } = await crearAlumno(admin, { nombreCompleto: 'Valida, Clases' });
   const cuota = await cuotaDe(id);
   for (const clasesPagadas of [0, -1, 1.5, 32]) {
-    const r = await admin.put(`/api/pagos/${cuota.id}`, { pago: true, medioDePago: 'Efectivo', clasesPagadas, noVino: false });
+    const r = await admin.put(`/api/pagos/${cuota.id}`, { pago: true, medioDePago: 'Efectivo', recibidoPor: 'Matias', clasesPagadas, noVino: false });
     assert.equal(r.status, 400, `clasesPagadas ${clasesPagadas}`);
   }
   // Enero no tiene precio de clase en Configuración: no se puede calcular.
   const enero = (await cuotasDe(admin, id))[0];
-  const r = await admin.put(`/api/pagos/${enero.id}`, { pago: true, medioDePago: 'Efectivo', clasesPagadas: 2, noVino: false });
+  const r = await admin.put(`/api/pagos/${enero.id}`, { pago: true, medioDePago: 'Efectivo', recibidoPor: 'Matias', clasesPagadas: 2, noVino: false });
   assert.equal(r.status, 409);
   assert.match(r.body.error, /precio de la clase suelta/);
   assert.equal((await cuotasDe(admin, id))[0].pago, false, 'no se guardó nada');
@@ -106,20 +106,20 @@ test('Desde Cobrar: el Ayudante registra el pago por clases y la fila de deudore
   // Registrar sin clases sigue siendo el mes entero.
   const otro = await crearAlumno(admin, { nombreCompleto: 'Cobrar, Entero' });
   const filaOtro = ((await ayudante.get(`/api/resumenes/cobrar?mes=${MES}`)).body.deudores as any[]).find((d) => d.alumno.id === otro.id);
-  const entero = await ayudante.post(`/api/pagos/${filaOtro.cuotaId}/registrar-pago`, { medioDePago: 'Efectivo' });
+  const entero = await ayudante.post(`/api/pagos/${filaOtro.cuotaId}/registrar-pago`, { medioDePago: 'Efectivo', recibidoPor: 'Matias' });
   assert.equal(entero.body.cuota, CUOTA(MES));
   assert.equal(entero.body.clasesPagadas, null);
 
   // Mala cantidad desde Cobrar.
   const malo = await crearAlumno(admin, { nombreCompleto: 'Cobrar, Malo' });
   const filaMalo = ((await ayudante.get(`/api/resumenes/cobrar?mes=${MES}`)).body.deudores as any[]).find((d) => d.alumno.id === malo.id);
-  assert.equal((await ayudante.post(`/api/pagos/${filaMalo.cuotaId}/registrar-pago`, { medioDePago: 'Efectivo', clasesPagadas: 0 })).status, 400);
+  assert.equal((await ayudante.post(`/api/pagos/${filaMalo.cuotaId}/registrar-pago`, { medioDePago: 'Efectivo', recibidoPor: 'Matias', clasesPagadas: 0 })).status, 400);
 });
 
 test('El pago por clases queda en Actividad con la cantidad de clases', async () => {
   const { id } = await crearAlumno(admin, { nombreCompleto: 'Auditado, Clases' });
   const cuota = await cuotaDe(id);
-  await admin.put(`/api/pagos/${cuota.id}`, { pago: true, medioDePago: 'Efectivo', clasesPagadas: 5, noVino: false });
+  await admin.put(`/api/pagos/${cuota.id}`, { pago: true, medioDePago: 'Efectivo', recibidoPor: 'Matias', clasesPagadas: 5, noVino: false });
   // El registro de auditoría se guarda al terminar la respuesta: se espera a que aparezca.
   let encontrado = false;
   for (let intento = 0; intento < 40 && !encontrado; intento++) {

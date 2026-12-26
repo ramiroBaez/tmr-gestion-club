@@ -13,7 +13,10 @@ import {
   type ConfiguracionAnualConMeses,
 } from '../lib/configuracion.js';
 import { anioDeFecha, calcularEstadoClase, calcularPrecioClaseVigente, mesDeFecha } from '../lib/clasesSueltas.js';
-import { VALORES_MEDIO_DE_PAGO } from '../constants/medioDePago.constants.js';
+import { ERROR_FALTA_QUIEN_RECIBIO, faltaQuienRecibio } from '../lib/efectivoRecibido.js';
+import { actualizarRecibos, type EstadoDePago } from '../lib/recibos.js';
+import { MEDIOS_DE_PAGO, VALORES_MEDIO_DE_PAGO } from '../constants/medioDePago.constants.js';
+import { VALORES_RECIBIDO_POR } from '../constants/recibidoPor.constants.js';
 
 export const clasesRouter = Router();
 
@@ -24,6 +27,7 @@ const claseSueltaInputSchema = z
     alumnoId: z.uuid('Elegí un alumno'),
     pago: z.boolean(),
     medioDePago: z.enum(VALORES_MEDIO_DE_PAGO).optional(),
+    recibidoPor: z.enum(VALORES_RECIBIDO_POR).nullish(), // solo se guarda si es en efectivo
   })
   .refine((d) => !d.pago || !!d.medioDePago, {
     message: 'Si pagó, elegí el medio de pago',
@@ -63,8 +67,9 @@ async function aRespuesta(clase: ClaseConAlumno, buscarConfiguracion = crearBusc
 async function prepararDatos(cuerpo: unknown, existente?: ClaseSuelta) {
   const resultado = claseSueltaInputSchema.safeParse(cuerpo);
   if (!resultado.success) return { error: resultado.error.flatten() };
+  if (faltaQuienRecibio(resultado.data, existente)) return { error: ERROR_FALTA_QUIEN_RECIBIO };
 
-  const { fecha, alumnoId, pago, medioDePago } = resultado.data;
+  const { fecha, alumnoId, pago, medioDePago, recibidoPor } = resultado.data;
   const alumno = await prisma.alumno.findUnique({ where: { id: alumnoId }, select: { id: true } });
   if (!alumno) return { error: 'El alumno no existe' };
 
@@ -88,11 +93,21 @@ async function prepararDatos(cuerpo: unknown, existente?: ClaseSuelta) {
       alumnoId,
       pago,
       medioDePago: pago ? medioDePago : null,
+      recibidoPor: pago && medioDePago === MEDIOS_DE_PAGO.EFECTIVO ? (recibidoPor ?? null) : null,
       precioPorClase,
       cobrado: precioPorClase,
     },
   };
 }
+
+const estadoDePago = (c: ClaseSuelta): EstadoDePago => ({
+  alumnoId: c.alumnoId,
+  detalle: `Clase suelta del ${fechaCorta(c.fecha)}`,
+  pagado: c.pago ? c.cobrado : 0,
+  completo: true,
+  fecha: null, // no se guarda cuándo se pagó: el recibo lleva el día en que se registra
+  medio: c.medioDePago,
+});
 
 // Clases sueltas: el Ayudante también lee y escribe (ver permisos por rol en el README).
 clasesRouter.use(requiereAutenticacion);
@@ -119,7 +134,11 @@ clasesRouter.post('/', async (req, res) => {
     res.status(400).json({ error });
     return;
   }
-  const clase = await prisma.claseSuelta.create({ data: datos!, include: incluirAlumno });
+  const clase = await prisma.$transaction(async (tx) => {
+    const creada = await tx.claseSuelta.create({ data: datos!, include: incluirAlumno });
+    await actualizarRecibos(tx, { concepto: 'Clase', id: creada.id }, null, estadoDePago(creada), req.usuario!.nombreUsuario ?? null);
+    return creada;
+  });
   const { alumno, ...despues } = clase;
   anotarAuditoria(res, {
     registroId: clase.id,
@@ -140,7 +159,11 @@ clasesRouter.put('/:id', async (req, res) => {
     res.status(400).json({ error });
     return;
   }
-  const clase = await prisma.claseSuelta.update({ where: { id: existente.id }, data: datos!, include: incluirAlumno });
+  const clase = await prisma.$transaction(async (tx) => {
+    const guardada = await tx.claseSuelta.update({ where: { id: existente.id, pago: existente.pago, cobrado: existente.cobrado }, data: datos!, include: incluirAlumno });
+    await actualizarRecibos(tx, { concepto: 'Clase', id: guardada.id }, estadoDePago(existente), estadoDePago(guardada), req.usuario!.nombreUsuario ?? null);
+    return guardada;
+  });
   const { alumno, ...despues } = clase;
   const accion = clase.pago && !existente.pago ? 'Marcó como pagada' : !clase.pago && existente.pago ? 'Desmarcó el pago de' : 'Editó';
   anotarAuditoria(res, {
@@ -159,7 +182,10 @@ clasesRouter.delete('/:id', requiereRol(...ROLES_GESTION), async (req, res) => {
     res.status(404).json({ error: 'Clase no encontrada' });
     return;
   }
-  await prisma.claseSuelta.delete({ where: { id: existente.id } });
+  await prisma.$transaction(async (tx) => {
+    await tx.claseSuelta.delete({ where: { id: existente.id } });
+    await actualizarRecibos(tx, { concepto: 'Clase', id: existente.id }, estadoDePago(existente), null, req.usuario!.nombreUsuario ?? null);
+  });
   const { alumno, ...antes } = existente;
   anotarAuditoria(res, {
     registroId: existente.id,

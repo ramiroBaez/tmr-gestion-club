@@ -1,5 +1,6 @@
 import type { Mes } from '../constants/mes.constants';
 import type { MedioDePago } from '../constants/medioDePago.constants';
+import type { RecibidoPor } from '../constants/recibidoPor.constants';
 import type { EstadoPagoClase } from '../constants/estadoPagoClase.constants';
 
 // 1 fila = 1 clase suelta (como la hoja Clases del Excel).
@@ -10,6 +11,7 @@ export interface ClaseSuelta {
   mes: Mes; // derivado de la fecha (lo guarda el backend)
   pago: boolean; // en el Excel "Pagó" es una casilla sí/no
   medioDePago: MedioDePago | null; // solo si pago === true
+  recibidoPor?: RecibidoPor | null; // quién recibió el efectivo; al portal no se manda
   precioPorClase: number; // congelado al pagar; si no, el vigente en Configuración para ese mes/año
   cobrado: number; // pago ? precioPorClase : 0
 

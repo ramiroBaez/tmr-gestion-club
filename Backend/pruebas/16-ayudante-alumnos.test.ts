@@ -61,7 +61,7 @@ test('El Ayudante borra alumnos con la misma regla que el Admin: bloqueado si ti
 
   const conHistorial = (await admin.post('/api/alumnos', { ...ALUMNO_BASE, nombreCompleto: 'Con, Historial' })).body;
   const cuota = (await cuotasDe(admin, conHistorial.id))[0];
-  await admin.put(`/api/pagos/${cuota.id}`, { pago: true, medioDePago: 'Efectivo', noVino: false });
+  await admin.put(`/api/pagos/${cuota.id}`, { pago: true, medioDePago: 'Efectivo', recibidoPor: 'Matias', noVino: false });
   const bloqueado = await ayudante.delete(`/api/alumnos/${conHistorial.id}`);
   assert.equal(bloqueado.status, 409);
   assert.match(bloqueado.body.error, /inactivo/);

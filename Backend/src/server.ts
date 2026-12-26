@@ -31,6 +31,12 @@ const limpiarFotos = () => borrarFotosVencidas().catch((error: unknown) => conso
 void limpiarFotos();
 setInterval(limpiarFotos, 24 * 60 * 60 * 1000).unref();
 
+// Comprobantes de pago por mail: cada 5 minutos, para que salgan antes de que el servidor gratis se duerma (15 min sin visitas).
+const { enviarRecibosPendientes } = await import('./lib/recibos.js');
+const revisarRecibos = () => enviarRecibosPendientes().catch((error: unknown) => console.error('No se pudieron mandar los comprobantes:', error));
+void revisarRecibos();
+setInterval(revisarRecibos, 5 * 60 * 1000).unref();
+
 // Recordatorios de pago: se revisa al arrancar y cada 15 minutos. En el plan gratis de Render el servidor se duerme
 // sin visitas; por eso cada tanda tiene varios días para salir (ver lib/recordatorios.ts).
 const { enviarRecordatorios } = await import('./lib/recordatorios.js');

@@ -42,6 +42,7 @@ export interface CobroDelDia {
   mes: Mes;
   monto: number;
   medioDePago: string | null;
+  recibidoPor: string | null; // solo en efectivo
   registradoPor: string | null;
   registradoEn: string; // ISO con hora
   puedeDeshacer: boolean; // el Ayudante: solo los suyos de hoy, si nadie tocó la cuota después

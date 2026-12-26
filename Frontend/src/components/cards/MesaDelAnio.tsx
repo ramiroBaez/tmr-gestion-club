@@ -6,6 +6,7 @@ import type { PagoCuota } from '../../types/pagoCuota'
 // Lo mínimo que se dibuja de cada mes (el portal de alumnos no recibe el resto).
 export type CuotaDeMesa = Pick<PagoCuota, 'id' | 'mes' | 'pago' | 'fechaPago' | 'medioDePago' | 'clasesPagadas' | 'cuota' | 'estado'> & {
   noVino?: boolean
+  recibidoPor?: PagoCuota['recibidoPor']
 }
 
 interface MesaDelAnioProps<T extends CuotaDeMesa> {
@@ -39,6 +40,7 @@ function Mes<T extends CuotaDeMesa>({ cuota, esActual, alCobrar }: { cuota: T; e
     ? [
         cuota.fechaPago && formatearFecha(cuota.fechaPago),
         cuota.clasesPagadas ? `${cuota.clasesPagadas} ${cuota.clasesPagadas === 1 ? 'clase' : 'clases'}` : cuota.medioDePago,
+        cuota.recibidoPor && `recibió ${cuota.recibidoPor}`,
       ]
         .filter(Boolean)
         .join(', ')

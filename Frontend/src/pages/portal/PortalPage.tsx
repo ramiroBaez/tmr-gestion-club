@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom'
 import { AccesoDirecto } from '../../components/cards/AccesoDirecto'
 import { AvisosDelPortal } from '../../components/cards/AvisosDelPortal'
 import { AvisosPorMail } from '../../components/cards/AvisosPorMail'
+import { Comprobantes } from '../../components/cards/Comprobantes'
 import { MesaDelAnio } from '../../components/cards/MesaDelAnio'
 import { TarjetaResumen } from '../../components/cards/TarjetaResumen'
 import { AvisoDemo } from '../../components/elements/AvisoDemo'
@@ -238,6 +239,8 @@ function DatosDelAlumno({ alumno }: { alumno: CuentaPortal['alumnos'][number] })
           }))}
         />
       </div>
+
+      <Comprobantes recibos={datos.recibos} rutaBase="/api/portal/recibos" className="mt-10" />
     </>
   )
 }

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import type { Inscripcion } from '@prisma/client';
+import type { Inscripcion, Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { requiereAutenticacion, requiereRol } from '../middleware/auth.middleware.js';
 import { ROLES_GESTION } from '../constants/rolUsuario.constants.js';
@@ -18,6 +18,7 @@ async function describirInscripcion(i: { alumnoId: string; torneoId: string }) {
 import { obtenerConfiguracionGeneral } from '../lib/configuracion.js';
 import { cargarInscripciones } from '../lib/inscripciones.js';
 import { calcularMontoAPagar, tienePagos } from '../lib/torneos.js';
+import { actualizarRecibos, type EstadoDePago } from '../lib/recibos.js';
 import { TIPOS_INSCRIPCION_TORNEO } from '../constants/tipoInscripcionTorneo.constants.js';
 
 export const inscripcionesRouter = Router();
@@ -113,6 +114,18 @@ async function responderInscripcion(id: string) {
   return inscripcion;
 }
 
+async function estadoDePago(tx: Prisma.TransactionClient, i: Inscripcion): Promise<EstadoDePago> {
+  const { nombre } = await tx.torneo.findUniqueOrThrow({ where: { id: i.torneoId }, select: { nombre: true } });
+  return {
+    alumnoId: i.alumnoId,
+    detalle: `Inscripción a ${nombre}`,
+    pagado: i.pagoTotal ? i.montoAPagar : (i.pagoParcial ?? 0),
+    completo: i.pagoTotal,
+    fecha: i.fechaPago, // null en los pagos parciales: el recibo lleva el día en que se registra
+    medio: null, // en torneos no se carga el medio de pago
+  };
+}
+
 // Inscripciones: el Ayudante tiene acceso completo (decisión del usuario).
 inscripcionesRouter.use(requiereAutenticacion);
 
@@ -127,7 +140,11 @@ inscripcionesRouter.post('/', async (req, res) => {
     res.status(status!).json({ error });
     return;
   }
-  const inscripcion = await prisma.inscripcion.create({ data: datos! });
+  const inscripcion = await prisma.$transaction(async (tx) => {
+    const creada = await tx.inscripcion.create({ data: datos! });
+    await actualizarRecibos(tx, { concepto: 'Torneo', id: creada.id }, null, await estadoDePago(tx, creada), req.usuario!.nombreUsuario ?? null);
+    return creada;
+  });
   anotarAuditoria(res, { registroId: inscripcion.id, despues: inscripcion, descripcion: `Inscribió a ${await describirInscripcion(inscripcion)}` });
   res.status(201).json(await responderInscripcion(inscripcion.id));
 });
@@ -143,7 +160,11 @@ inscripcionesRouter.put('/:id', async (req, res) => {
     res.status(status!).json({ error });
     return;
   }
-  const actualizada = await prisma.inscripcion.update({ where: { id: existente.id }, data: datos! });
+  const actualizada = await prisma.$transaction(async (tx) => {
+    const guardada = await tx.inscripcion.update({ where: { id: existente.id, pagoTotal: existente.pagoTotal, pagoParcial: existente.pagoParcial }, data: datos! });
+    await actualizarRecibos(tx, { concepto: 'Torneo', id: guardada.id }, await estadoDePago(tx, existente), await estadoDePago(tx, guardada), req.usuario!.nombreUsuario ?? null);
+    return guardada;
+  });
   const pagoAntes = existente.pagoTotal ? existente.montoAPagar : (existente.pagoParcial ?? 0);
   const pagoDespues = actualizada.pagoTotal ? actualizada.montoAPagar : (actualizada.pagoParcial ?? 0);
   const quien = await describirInscripcion(actualizada);
@@ -166,7 +187,10 @@ inscripcionesRouter.delete('/:id', requiereRol(...ROLES_GESTION), async (req, re
     res.status(404).json({ error: 'Inscripción no encontrada' });
     return;
   }
-  await prisma.inscripcion.delete({ where: { id: existente.id } });
+  await prisma.$transaction(async (tx) => {
+    await tx.inscripcion.delete({ where: { id: existente.id } });
+    await actualizarRecibos(tx, { concepto: 'Torneo', id: existente.id }, await estadoDePago(tx, existente), null, req.usuario!.nombreUsuario ?? null);
+  });
   anotarAuditoria(res, { registroId: existente.id, antes: existente, descripcion: `Borró la inscripción de ${await describirInscripcion(existente)}` });
   res.status(204).send();
 });

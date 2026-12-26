@@ -71,6 +71,7 @@ model Alumno {
   vinculosPortal      VinculoPortal[]
   invitacionesPortal  InvitacionPortal[]
   avisosTransferencia AvisoTransferencia[]
+  recibos             Recibo[]
 
   creadoEn      DateTime @default(now())
   actualizadoEn DateTime @updatedAt
@@ -97,6 +98,7 @@ model PagoCuota {
   pago           Boolean   @default(false)
   fechaPago      DateTime?
   medioDePago    String? // MedioDePago
+  recibidoPor    String? // RecibidoPor; solo en efectivo. null en pagos anteriores al 2026-12-26
   // Monto congelado al pagar (decisión del usuario). Mientras no esté pagada, la API
   // devuelve la cuota vigente (Configuración del año + descuento familiar actual).
   cuota          Float     @default(0)
@@ -127,6 +129,7 @@ model ClaseSuelta {
   // 1 fila = 1 clase. En el Excel "Pagó" es una casilla sí/no (no una cantidad).
   pago           Boolean  @default(false)
   medioDePago    String? // MedioDePago; solo si pago
+  recibidoPor    String? // RecibidoPor; solo en efectivo. null en pagos anteriores al 2026-12-26
   // Congelado al pagar (decisión del usuario); mientras no esté pagada, la API devuelve el precio
   // vigente de Configuración para ese mes/año. total = precioPorClase.
   precioPorClase Float    @default(0)
@@ -439,4 +442,41 @@ model FotoTransferencia {
   datos   Bytes // siempre JPEG, achicado en el navegador
 
   aviso AvisoTransferencia @relation(fields: [avisoId], references: [id], onDelete: Cascade)
+}
+
+// Comprobante de pago interno, numerado. No se edita ni se borra: si el pago se corrige, se anula y se hace otro
+// (ver lib/recibos.ts).
+model Recibo {
+  id           String    @id @default(uuid())
+  numero       Int       @unique
+  alumnoId     String? // null si después se borró el alumno: el recibo queda
+  nombreAlumno String
+  fecha        DateTime // día del pago
+  medioDePago  String? // null en torneos cargados por el club: no se registra el medio
+  total        Float
+  emitidoPor   String?
+  emitidoEn    DateTime  @default(now())
+  anuladoEn    DateTime?
+  enviadoEn    DateTime? // por mail
+  intentos     Int       @default(0)
+
+  alumno Alumno?      @relation(fields: [alumnoId], references: [id], onDelete: SetNull)
+  items  ItemRecibo[]
+
+  @@index([alumnoId])
+  @@index([enviadoEn, emitidoEn])
+}
+
+model ItemRecibo {
+  id           String @id @default(uuid())
+  reciboId     String
+  concepto     String // Cuota | Clase | Torneo
+  movimientoId String // id de PagoCuota, ClaseSuelta o Inscripcion
+  detalle      String
+  monto        Float
+
+  recibo Recibo @relation(fields: [reciboId], references: [id], onDelete: Cascade)
+
+  @@index([reciboId])
+  @@index([movimientoId])
 }

@@ -76,7 +76,8 @@ export class Cliente {
     const setCookie = r.headers.get('set-cookie');
     if (setCookie) this.cookie = setCookie.split(';')[0];
     const texto = await r.text();
-    return { status: r.status, body: texto ? JSON.parse(texto) : null };
+    const esJson = r.headers.get('content-type')?.includes('json'); // los archivos quedan como texto
+    return { status: r.status, body: esJson && texto ? JSON.parse(texto) : (texto || null) as T };
   }
 
   get<T = any>(ruta: string) {

@@ -48,7 +48,7 @@ export function AvisosPorMail({ cuenta }: { cuenta: CuentaPortal }) {
           </Boton>
         </div>
       ) : cuenta.recordatoriosAlTutor ? (
-        <p className="text-sm text-gray-600">Los recordatorios de pago le llegan a tu madre, padre o tutor.</p>
+        <p className="text-sm text-gray-600">Los recordatorios y los comprobantes de pago le llegan a tu madre, padre o tutor.</p>
       ) : (
         <label className="flex min-h-11 items-center gap-3 text-sm text-gray-700">
           <input
@@ -58,10 +58,10 @@ export function AvisosPorMail({ cuenta }: { cuenta: CuentaPortal }) {
             disabled={ocupado}
             onChange={(e) => {
               const recibe = e.target.checked
-              void hacer(() => cambiarRecordatorios(recibe), recibe ? 'Vas a recibir los recordatorios' : 'No vas a recibir más recordatorios')
+              void hacer(() => cambiarRecordatorios(recibe), recibe ? 'Vas a recibir comprobantes y recordatorios' : 'No vas a recibir más comprobantes ni recordatorios')
             }}
           />
-          Avisarme por mail cuando haya algo pendiente de pago
+          Recibir por mail los comprobantes y los recordatorios de pago
         </label>
       )}
     </section>

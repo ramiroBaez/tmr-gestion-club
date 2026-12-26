@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { TarjetaIndicador } from '../components/cards/TarjetaIndicador'
 import { SelectorMes } from '../components/elements/SelectorMes'
+import { EfectivoRecibido } from '../components/cards/EfectivoRecibido'
 import { EtiquetaEstado } from '../components/elements/EtiquetaEstado'
 import { PageHeader } from '../components/elements/PageHeader'
 import { Tabla } from '../components/elements/Tabla'
@@ -323,7 +324,10 @@ export function SueldosPage() {
       {error && <MensajeError mensaje={error} />}
 
       {!cargando && !error && sueldos.length === 0 && (
-        <EstadoVacio icono="badge" mensaje="No hay sueldos para mostrar. Se generan automáticamente al dar de alta un empleado." />
+        <div className="flex flex-col gap-6">
+          <EstadoVacio icono="badge" mensaje="No hay sueldos para mostrar. Se generan automáticamente al dar de alta un empleado." />
+          <EfectivoRecibido mes={mes} />
+        </div>
       )}
 
       {sueldos.length > 0 && (
@@ -355,6 +359,8 @@ export function SueldosPage() {
             renderFila={(sueldo) => <FilaSueldo sueldo={sueldo} alGuardar={actualizarSueldo} modo="fila" />}
             renderTarjeta={(sueldo) => <FilaSueldo sueldo={sueldo} alGuardar={actualizarSueldo} modo="tarjeta" />}
           />
+
+          <EfectivoRecibido mes={mes} />
 
           <AnioPorEmpleado sueldos={sueldos} mesElegido={mes} alElegirMes={irAlMes} />
         </div>

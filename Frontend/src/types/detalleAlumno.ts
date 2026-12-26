@@ -1,8 +1,10 @@
 import type { EstadoInscripcion } from '../constants/estadoInscripcion.constants';
 import type { EstadoPagoClase } from '../constants/estadoPagoClase.constants';
 import type { MedioDePago } from '../constants/medioDePago.constants';
+import type { RecibidoPor } from '../constants/recibidoPor.constants';
 import type { Alumno } from './alumno';
 import type { PagoCuota } from './pagoCuota';
+import type { ReciboDelAlumno } from './recibo';
 
 export interface ClaseDelAlumno {
   id: string;
@@ -10,6 +12,7 @@ export interface ClaseDelAlumno {
   total: number;
   cobrado: number;
   medioDePago: MedioDePago | null;
+  recibidoPor?: RecibidoPor | null; // quién recibió el efectivo; al portal no se manda
   estado: EstadoPagoClase;
 }
 
@@ -43,5 +46,6 @@ export interface DetalleAlumno {
   clases: ClaseDelAlumno[];
   torneos: TorneoDelAlumno[];
   pagadoEnElAnio: { cuotas: number; clases: number; torneos: number; total: number };
+  recibos: ReciboDelAlumno[]; // de todos los años, con los anulados
   pendientes: Pendiente[]; // de todos los años: suma alumno.deudaTotal
 }

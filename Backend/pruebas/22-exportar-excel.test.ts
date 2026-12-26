@@ -22,7 +22,7 @@ before(async () => {
   await admin.put(`/api/alumnos/${b.id}`, { tipoCuota: 'Becada', becaMonto: 3000, motivoCuota: 'dato reservado' });
   await prisma.pagoCuota.create({ data: { alumnoId: b.id, anio: ANIO - 1, mes: 'Diciembre', tipoCuota: 'Becada', becaMonto: 3000 } }); // debe del año anterior
   const cuota = (await cuotasDe(admin, a.id))[INDICE_MES_ACTUAL];
-  await admin.put(`/api/pagos/${cuota.id}`, { pago: true, fechaPago: FECHA, medioDePago: 'Efectivo', noVino: false });
+  await admin.put(`/api/pagos/${cuota.id}`, { pago: true, fechaPago: FECHA, medioDePago: 'Efectivo', recibidoPor: 'Matias', noVino: false });
   await admin.post('/api/clases', { fecha: FECHA, alumnoId: b.id, pago: false });
   const torneo = (await admin.post('/api/torneos', { nombre: 'Apertura', tipoInscripcion: 'Por categoría', fecha: `${ANIO}-12-30`, lugar: 'Club', costoInscripcion: 9000, cerrado: false })).body;
   const inscripcion = await admin.post('/api/inscripciones', { torneoId: torneo.id, alumnoId: a.id, pagoParcial: 4000, pagoTotal: false });

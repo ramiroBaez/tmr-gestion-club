@@ -16,6 +16,7 @@ import {
 } from '../lib/pagosCuota.js';
 import { TIPOS_CUOTA, VALORES_TIPO_CUOTA } from '../constants/tipoCuota.constants.js';
 import { borrarCuentasSinAlumnos } from '../lib/portal.js';
+import { recibosDelAlumno } from '../lib/recibos.js';
 import { obtenerDetalleAlumno } from '../lib/detalleAlumno.js';
 
 // Recurso de referencia: el resto de las entidades siguen este mismo patrón
@@ -109,7 +110,7 @@ alumnosRouter.get('/:id/detalle', requiereRol(...ROLES_GESTION), async (req, res
     return;
   }
   const [conCalculos] = await conDerivados([alumno]);
-  res.json({ alumno: conCalculos, ...detalle });
+  res.json({ alumno: conCalculos, ...detalle, recibos: await recibosDelAlumno(alumno.id, true) });
 });
 
 alumnosRouter.post('/', async (req, res) => {

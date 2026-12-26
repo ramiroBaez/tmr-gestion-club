@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { VALORES_MES } from '../../constants/mes.constants';
 import { VALORES_MEDIO_DE_PAGO } from '../../constants/medioDePago.constants';
+import { VALORES_RECIBIDO_POR } from '../../constants/recibidoPor.constants';
 import { VALORES_ESTADO_PAGO_CLASE } from '../../constants/estadoPagoClase.constants';
 
 export const claseSueltaSchema = z.object({
@@ -24,6 +25,7 @@ export const claseSueltaFormSchema = z
     alumnoId: z.uuid('Elegí un alumno'),
     pago: z.boolean(),
     medioDePago: z.enum(VALORES_MEDIO_DE_PAGO).optional(),
+    recibidoPor: z.enum(VALORES_RECIBIDO_POR).optional(), // solo en efectivo
   })
   .refine((d) => !d.pago || !!d.medioDePago, {
     message: 'Si pagó, elegí el medio de pago',

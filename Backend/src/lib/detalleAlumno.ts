@@ -42,6 +42,7 @@ export async function cargarMovimientos(alumnoIds: string[]) {
       total: precio,
       cobrado: c.pago ? precio : 0,
       medioDePago: c.medioDePago,
+      recibidoPor: c.recibidoPor,
       estado: calcularEstadoClase(c, precio),
     };
   });

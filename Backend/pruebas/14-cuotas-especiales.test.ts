@@ -48,8 +48,8 @@ test('Alumno exento: cuota $0, estado Exento, sin deuda y fuera de Cobrar', asyn
 
   // No hay nada que cobrarle: ni desde Cuotas ni desde Cobrar.
   const cuota = cuotas[INDICE_MES_ACTUAL];
-  assert.equal((await admin.put(`/api/pagos/${cuota.id}`, { pago: true, medioDePago: 'Efectivo', noVino: false })).status, 409);
-  assert.equal((await ayudante.post(`/api/pagos/${cuota.id}/registrar-pago`, { medioDePago: 'Efectivo' })).status, 409);
+  assert.equal((await admin.put(`/api/pagos/${cuota.id}`, { pago: true, medioDePago: 'Efectivo', recibidoPor: 'Matias', noVino: false })).status, 409);
+  assert.equal((await ayudante.post(`/api/pagos/${cuota.id}/registrar-pago`, { medioDePago: 'Efectivo', recibidoPor: 'Matias' })).status, 409);
 });
 
 test('Alumno becado: monto fijo no sube con la cuota, porcentaje sí; la beca reemplaza al descuento familiar', async () => {
@@ -91,7 +91,7 @@ test('Cambiar la tarifa rige desde el mes actual; los meses pasados y las cuotas
 
   // Si no es enero, se paga el mes actual antes del cambio: queda congelado.
   const pagada = antes[INDICE_MES_ACTUAL];
-  assert.equal((await admin.put(`/api/pagos/${pagada.id}`, { pago: true, medioDePago: 'Efectivo', noVino: false })).status, 200);
+  assert.equal((await admin.put(`/api/pagos/${pagada.id}`, { pago: true, medioDePago: 'Efectivo', recibidoPor: 'Matias', noVino: false })).status, 200);
 
   assert.equal((await admin.put(`/api/alumnos/${a.id}`, { tipoCuota: 'Becada', becaMonto: 3000 })).status, 200);
   const despues = await cuotasDe(admin, a.id);
@@ -137,7 +137,7 @@ test('El Ayudante ve y cambia la tarifa, pero no la cuota actual ni la deuda', a
   const becado = (await admin.get('/api/alumnos')).body.find((x: any) => x.nombreCompleto === 'Becado, Fijo');
   assert.equal((await ayudante.get(`/api/alumnos/${becado.id}`)).body.becaMonto, 4000);
   const cuota = (await cuotasDe(admin, becado.id))[INDICE_MES_ACTUAL];
-  const pago = await ayudante.post(`/api/pagos/${cuota.id}/registrar-pago`, { medioDePago: 'Efectivo' });
+  const pago = await ayudante.post(`/api/pagos/${cuota.id}/registrar-pago`, { medioDePago: 'Efectivo', recibidoPor: 'Matias' });
   assert.equal(pago.status, 200);
   assert.equal(pago.body.cuota, 4000, 'cobra el monto de la beca');
   assert.equal(pago.body.tipoCuota, 'Becada');

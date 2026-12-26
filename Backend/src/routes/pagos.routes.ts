@@ -16,8 +16,11 @@ import {
   completarCuotasSiEsElAnioActivo,
   indiceMes,
 } from '../lib/pagosCuota.js';
-import { VALORES_MEDIO_DE_PAGO } from '../constants/medioDePago.constants.js';
+import { MEDIOS_DE_PAGO, VALORES_MEDIO_DE_PAGO } from '../constants/medioDePago.constants.js';
+import { VALORES_RECIBIDO_POR } from '../constants/recibidoPor.constants.js';
+import { ERROR_FALTA_QUIEN_RECIBIO, faltaQuienRecibio } from '../lib/efectivoRecibido.js';
 import { calcularPrecioClaseVigente } from '../lib/clasesSueltas.js';
+import { actualizarRecibos, type EstadoDePago } from '../lib/recibos.js';
 import { TIPOS_CUOTA } from '../constants/tipoCuota.constants.js';
 
 export const pagosRouter = Router();
@@ -29,6 +32,7 @@ const pagoCuotaActualizarSchema = z
     pago: z.boolean(),
     fechaPago: z.iso.date().optional(),
     medioDePago: z.enum(VALORES_MEDIO_DE_PAGO).optional(),
+    recibidoPor: z.enum(VALORES_RECIBIDO_POR).nullish(), // solo se guarda si es en efectivo
     // Pago por clases: cantidad de clases; sin esto, es el mes entero.
     clasesPagadas: z.number().int().positive('Indicá cuántas clases pagó').max(31).nullish(),
     noVino: z.boolean(),
@@ -52,9 +56,18 @@ async function falloPagoPorClases(existente: CuotaExistente, clasesPagadas: numb
   return precio > 0 ? null : `Falta cargar el precio de la clase suelta de ${existente.mes} en Configuración`;
 }
 
+const estadoDePago = (c: Pick<CuotaExistente, 'alumnoId' | 'mes' | 'anio' | 'pago' | 'cobrado' | 'fechaPago' | 'medioDePago' | 'clasesPagadas'>): EstadoDePago => ({
+  alumnoId: c.alumnoId,
+  detalle: `Cuota de ${c.mes} ${c.anio}${c.clasesPagadas ? ` (${c.clasesPagadas} ${c.clasesPagadas === 1 ? 'clase' : 'clases'})` : ''}`,
+  pagado: c.pago ? c.cobrado : 0,
+  completo: true,
+  fecha: c.fechaPago,
+  medio: c.medioDePago,
+});
+
 // Marcar/desmarcar Pagó y No vino. La usan el PUT del Admin y los cobros desde Cobrar (Ayudante),
 // así el monto congelado, la fecha y "Activo ese mes" se calculan siempre igual.
-async function aplicarCambioCuota(existente: CuotaExistente, datos: CambioCuota) {
+async function aplicarCambioCuota(existente: CuotaExistente, datos: CambioCuota, usuario: string | null) {
   const { pago, fechaPago, medioDePago, noVino } = datos;
   const clasesPagadas = pago ? (datos.clasesPagadas ?? null) : null;
   const configuracion = await obtenerConfiguracionAnual(existente.anio);
@@ -68,13 +81,12 @@ async function aplicarCambioCuota(existente: CuotaExistente, datos: CambioCuota)
       ? clasesPagadas * precioClase
       : calcularCuotaVigente(configuracion, existente.mes, existente.alumno.esFamiliar, existente);
 
-  const cuota = await prisma.pagoCuota.update({
-    where: { id: existente.id },
-    data: {
+  const cambio = {
       pago,
       // Como en el Excel la fecha se completa sola con hoy, pero se puede corregir (decisión del usuario).
       fechaPago: pago ? (fechaPago ? new Date(fechaPago) : (existente.fechaPago ?? new Date())) : null,
       medioDePago: pago ? medioDePago : null,
+      recibidoPor: pago && medioDePago === MEDIOS_DE_PAGO.EFECTIVO ? (datos.recibidoPor ?? null) : null,
       cuota: pago ? montoCuota : 0,
       cobrado: pago ? montoCuota : 0,
       clasesPagadas,
@@ -84,8 +96,16 @@ async function aplicarCambioCuota(existente: CuotaExistente, datos: CambioCuota)
         noVino !== existente.noVino
           ? calcularActivoEseMes(existente.alumno, existente.anio, existente.mes, noVino)
           : existente.activoEseMes,
-    },
-    include: incluirAlumno,
+  };
+  // Con el pago que se leyó en el filtro: si dos personas registran lo mismo a la vez, entra uno solo (y un solo recibo).
+  const cuota = await prisma.$transaction(async (tx) => {
+    const guardada = await tx.pagoCuota.update({
+      where: { id: existente.id, pago: existente.pago, cobrado: existente.cobrado },
+      data: cambio,
+      include: incluirAlumno,
+    });
+    await actualizarRecibos(tx, { concepto: 'Cuota', id: guardada.id }, estadoDePago(existente), estadoDePago(guardada), usuario);
+    return guardada;
   });
 
   const { alumno: _alumnoAntes, ...antes } = existente;
@@ -93,7 +113,7 @@ async function aplicarCambioCuota(existente: CuotaExistente, datos: CambioCuota)
   const deQuien = `la cuota de ${existente.mes} ${existente.anio} de ${existente.alumno.nombreCompleto}`;
   const descripcion =
     pago && !existente.pago
-      ? `Marcó como pagada ${deQuien} (${FORMATO_PESOS.format(cuota.cobrado)}, ${cuota.medioDePago}${cuota.clasesPagadas ? `, por ${cuota.clasesPagadas} clases` : ''})`
+      ? `Marcó como pagada ${deQuien} (${FORMATO_PESOS.format(cuota.cobrado)}, ${cuota.medioDePago}${cuota.recibidoPor ? `, recibió ${cuota.recibidoPor}` : ''}${cuota.clasesPagadas ? `, por ${cuota.clasesPagadas} clases` : ''})`
       : !pago && existente.pago
         ? `Desmarcó el pago de ${deQuien} (era ${FORMATO_PESOS.format(existente.cobrado)})`
         : noVino !== existente.noVino
@@ -111,6 +131,7 @@ async function aplicarCambioCuota(existente: CuotaExistente, datos: CambioCuota)
 
 const registrarPagoSchema = z.object({
   medioDePago: z.enum(VALORES_MEDIO_DE_PAGO, { error: 'Elegí el medio de pago' }),
+  recibidoPor: z.enum(VALORES_RECIBIDO_POR).nullish(),
   clasesPagadas: z.number().int().positive('Indicá cuántas clases pagó').max(31).nullish(),
   fechaPago: z.iso.date().optional(),
 });
@@ -165,6 +186,7 @@ pagosRouter.get('/cobros/hoy', requiereAutenticacion, async (req, res) => {
       mes: cuota.mes,
       monto: cuota.cobrado,
       medioDePago: cuota.medioDePago,
+      recibidoPor: cuota.recibidoPor,
       registradoPor: registro.nombreUsuario,
       registradoEn: registro.fecha,
       puedeDeshacer: puedeDeshacer(ultimo, usuario),
@@ -188,6 +210,10 @@ pagosRouter.post('/:id/registrar-pago', requiereAutenticacion, async (req, res) 
     res.status(409).json({ error: 'Esa cuota ya figura como pagada' });
     return;
   }
+  if (faltaQuienRecibio({ ...resultado.data, pago: true })) {
+    res.status(400).json({ error: ERROR_FALTA_QUIEN_RECIBIO });
+    return;
+  }
   if (existente.noVino || !existente.activoEseMes) {
     res.status(409).json({ error: 'El alumno no estaba activo ese mes: no hay cuota para cobrar' });
     return;
@@ -205,10 +231,11 @@ pagosRouter.post('/:id/registrar-pago', requiereAutenticacion, async (req, res) 
   const { cuota, configuracion, antes, despues, descripcion } = await aplicarCambioCuota(existente, {
     pago: true,
     medioDePago: resultado.data.medioDePago,
+    recibidoPor: resultado.data.recibidoPor,
     clasesPagadas: resultado.data.clasesPagadas,
     fechaPago: resultado.data.fechaPago,
     noVino: existente.noVino,
-  });
+  }, req.usuario!.nombreUsuario ?? null);
   anotarAuditoria(res, { accion: ACCIONES_AUDITORIA.REGISTRAR_PAGO, registroId: cuota.id, antes, despues, descripcion });
   res.json(aRespuestaCuota(cuota, configuracion));
 });
@@ -233,7 +260,7 @@ pagosRouter.post('/:id/deshacer-pago', requiereAutenticacion, async (req, res) =
   const { cuota, configuracion, antes, despues, descripcion } = await aplicarCambioCuota(existente, {
     pago: false,
     noVino: existente.noVino,
-  });
+  }, req.usuario!.nombreUsuario ?? null);
   anotarAuditoria(res, { accion: ACCIONES_AUDITORIA.DESHACER_PAGO, registroId: cuota.id, antes, despues, descripcion });
   res.json(aRespuestaCuota(cuota, configuracion));
 });
@@ -273,6 +300,10 @@ pagosRouter.put('/:id', async (req, res) => {
     return;
   }
 
+  if (faltaQuienRecibio(resultado.data, existente)) {
+    res.status(400).json({ error: ERROR_FALTA_QUIEN_RECIBIO });
+    return;
+  }
   if (resultado.data.pago && !existente.pago && existente.tipoCuota === TIPOS_CUOTA.EXENTA) {
     res.status(409).json({ error: 'El alumno está exento de la cuota: no hay nada para cobrar' });
     return;
@@ -282,7 +313,7 @@ pagosRouter.put('/:id', async (req, res) => {
     res.status(409).json({ error: falloClases });
     return;
   }
-  const { cuota, configuracion, antes, despues, descripcion } = await aplicarCambioCuota(existente, resultado.data);
+  const { cuota, configuracion, antes, despues, descripcion } = await aplicarCambioCuota(existente, resultado.data, req.usuario!.nombreUsuario ?? null);
   // Registrar o deshacer el pago desde Cuotas cuenta igual que hacerlo desde Cobrar (aparece en "Pagos
   // registrados hoy"); una edición que no cambia el pago sigue siendo una edición común.
   const accion =

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AccesosPortal } from '../components/cards/AccesosPortal'
+import { Comprobantes } from '../components/cards/Comprobantes'
 import { MesaDelAnio } from '../components/cards/MesaDelAnio'
 import { TarjetaResumen } from '../components/cards/TarjetaResumen'
 import { Avatar } from '../components/elements/Avatar'
@@ -26,7 +27,7 @@ const CLASE_TITULO = 'font-display text-xl font-bold tracking-wide text-marino-9
 const COLUMNAS_CLASES: ColumnaTabla<ClaseDelAlumno>[] = [
   { id: 'fecha', encabezado: 'Fecha', celda: (c) => formatearFecha(c.fecha), principalEnTarjeta: true },
   { id: 'estado', encabezado: 'Estado', celda: (c) => <EtiquetaEstado estado={c.estado} /> },
-  { id: 'medio', encabezado: 'Medio de pago', celda: (c) => c.medioDePago ?? '—' },
+  { id: 'medio', encabezado: 'Medio de pago', celda: (c) => (c.recibidoPor ? `${c.medioDePago} (recibió ${c.recibidoPor})` : (c.medioDePago ?? '—')) },
   { id: 'monto', encabezado: 'Precio', celda: (c) => pesos(c.total), alineacion: 'derecha' },
 ]
 
@@ -219,6 +220,8 @@ export function DetalleAlumnoPage() {
           <Tabla simple filas={detalle.torneos} columnas={COLUMNAS_TORNEOS} claveFila={(t) => t.id} textoVacio={`No se anotó en torneos en ${anio}.`} />
         </section>
       </div>
+
+      <Comprobantes recibos={detalle.recibos} rutaBase="/api/recibos" className="mt-10" />
 
       <AccesosPortal alumno={alumno} soloLectura={MODO_DEMO} />
 

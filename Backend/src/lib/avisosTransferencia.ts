@@ -10,6 +10,7 @@ import { esDemo } from './entorno.js';
 import { calcularEstadoPagoCuota } from './pagosCuota.js';
 import { ErrorPortal } from './portal.js';
 import { prisma } from './prisma.js';
+import { emitirRecibo } from './recibos.js';
 
 const { EN_REVISION, CONFIRMADO, RECHAZADO } = ESTADOS_AVISO_TRANSFERENCIA;
 const UN_DIA_MS = 24 * 60 * 60 * 1000;
@@ -190,6 +191,7 @@ export async function confirmarAviso(id: string, usuario: string | null) {
         throw new ErrorPortal(409, `"${detalle}" ya no figura como pendiente o cambió desde el aviso. No se registró nada: revisá la ficha y, si corresponde, rechazá el aviso.`);
       }
     }
+    await emitirRecibo(tx, { alumnoId, fecha: fechaPago, medioDePago: MEDIOS_DE_PAGO.TRANSFERENCIA, emitidoPor: usuario, items: aviso.items });
     return `Confirmó la transferencia de ${describir(aviso, aviso.alumno.nombreCompleto)}`;
   });
 }

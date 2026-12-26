@@ -85,7 +85,7 @@ test('Ficha del alumno: 12 meses, movimientos del año y pendientes que suman la
   });
   await prisma.pagoCuota.create({ data: { alumnoId: id, anio: ANIO - 1, mes: 'Diciembre' } });
   const actual = (await cuotasDe(admin, id)).find((c) => c.mes === MES_ACTUAL);
-  await admin.post(`/api/pagos/${actual.id}/registrar-pago`, { medioDePago: 'Efectivo' });
+  await admin.post(`/api/pagos/${actual.id}/registrar-pago`, { medioDePago: 'Efectivo', recibidoPor: 'Matias' });
   const mes = String(INDICE_MES_ACTUAL + 1).padStart(2, '0');
   await admin.post('/api/clases', { alumnoId: id, fecha: `${ANIO}-${mes}-01`, pago: false });
   const torneo = (await admin.post('/api/torneos', { nombre: 'Copa', tipoInscripcion: 'Por categoría', fecha: `${ANIO}-12-01`, lugar: 'Club', costoInscripcion: 5000, cerrado: false })).body;

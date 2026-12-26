@@ -26,7 +26,7 @@ test('Clase suelta: mes de la fecha, precio de Configuración, Pagó/Debe', asyn
   assert.equal(debe.body.cobrado, 0);
   assert.equal(debe.body.estado, 'Debe');
 
-  const pagada = await ayudante.post('/api/clases', { fecha: fecha(4), alumnoId, pago: true, medioDePago: 'Efectivo' });
+  const pagada = await ayudante.post('/api/clases', { fecha: fecha(4), alumnoId, pago: true, medioDePago: 'Efectivo', recibidoPor: 'Matias' });
   assert.equal(pagada.body.estado, 'Pagó');
   assert.equal(pagada.body.cobrado, PRECIO_CLASE('Abril'));
 });
@@ -34,7 +34,7 @@ test('Clase suelta: mes de la fecha, precio de Configuración, Pagó/Debe', asyn
 test('Clase suelta: sin precio en Configuración → "Falta precio en Config" y no se puede pagar', async () => {
   const sinPrecio = await admin.post('/api/clases', { fecha: fecha(1), alumnoId, pago: false });
   assert.equal(sinPrecio.body.estado, 'Falta precio en Config');
-  const pagar = await admin.post('/api/clases', { fecha: fecha(1, 11), alumnoId, pago: true, medioDePago: 'Efectivo' });
+  const pagar = await admin.post('/api/clases', { fecha: fecha(1, 11), alumnoId, pago: true, medioDePago: 'Efectivo', recibidoPor: 'Matias' });
   assert.equal(pagar.status, 400);
   assert.match(pagar.body.error, /Falta el precio de la clase suelta de Enero/);
 });

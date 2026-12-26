@@ -144,6 +144,16 @@ ${aviso}`,
   };
 }
 
+const FORMATO_PESOS = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
+
+const tablaDeMontos = (filas: { detalle: string; monto: number }[]) =>
+  `<table role="presentation" width="100%" style="border-collapse:collapse">${filas
+    .map(
+      (f) =>
+        `<tr><td style="padding:6px 0;border-bottom:1px solid #e5e7eb">${escaparHtml(f.detalle)}</td><td align="right" style="padding:6px 0;border-bottom:1px solid #e5e7eb;white-space:nowrap">${FORMATO_PESOS.format(f.monto)}</td></tr>`,
+    )
+    .join('')}</table>`;
+
 export interface DatosRecordatorio {
   nombre: string;
   alumnos: { nombreCompleto: string; pendientes: { detalle: string; monto: number }[] }[]; // solo los que deben algo
@@ -152,7 +162,6 @@ export interface DatosRecordatorio {
   enlaceBaja: string;
 }
 
-const FORMATO_PESOS = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 
 export function correoDeRecordatorio({ nombre, alumnos, transferencia, enlacePortal, enlaceBaja }: DatosRecordatorio): Omit<Correo, 'para'> {
   const total = FORMATO_PESOS.format(alumnos.flatMap((a) => a.pendientes).reduce((suma, p) => suma + p.monto, 0));
@@ -165,12 +174,7 @@ export function correoDeRecordatorio({ nombre, alumnos, transferencia, enlacePor
   const tablas = alumnos
     .map(
       (a) => `<p style="margin:20px 0 4px;font-weight:bold">${escaparHtml(a.nombreCompleto)}</p>
-<table role="presentation" width="100%" style="border-collapse:collapse">${a.pendientes
-        .map(
-          (p) =>
-            `<tr><td style="padding:6px 0;border-bottom:1px solid #e5e7eb">${escaparHtml(p.detalle)}</td><td align="right" style="padding:6px 0;border-bottom:1px solid #e5e7eb;white-space:nowrap">${FORMATO_PESOS.format(p.monto)}</td></tr>`,
-        )
-        .join('')}</table>`,
+${tablaDeMontos(a.pendientes)}`,
     )
     .join('\n');
   return {
@@ -196,5 +200,47 @@ ${yaPago}
 Ver el detalle: ${enlacePortal}
 
 Dejar de recibir estos recordatorios: ${enlaceBaja}`,
+  };
+}
+
+export interface DatosCorreoRecibo {
+  nombre: string;
+  alumno: string;
+  numero: string;
+  fecha: string;
+  medioDePago: string | null;
+  items: { detalle: string; monto: number }[];
+  total: number;
+  enlacePortal: string;
+  enlaceBaja: string;
+}
+
+export function correoDeRecibo({ nombre, alumno, numero, fecha, medioDePago, items, total, enlacePortal, enlaceBaja }: DatosCorreoRecibo): Omit<Correo, 'para'> {
+  const pago = `Pagado el ${fecha}${medioDePago ? ` (${medioDePago})` : ''}`;
+  const leyenda = 'Recibo interno, no válido como factura.';
+  return {
+    asunto: `Comprobante de pago ${numero} de TMR`,
+    html: armarHtml(`<p>Hola ${escaparHtml(nombre)}:</p>
+<p>El club registró este pago. Gracias.</p>
+<p style="margin:20px 0 4px"><strong>Recibo ${numero}, ${escaparHtml(alumno)}</strong><br>${escaparHtml(pago)}</p>
+${tablaDeMontos(items)}
+<p style="font-size:18px"><strong>Total pagado: ${FORMATO_PESOS.format(total)}</strong></p>
+${boton(enlacePortal, 'Descargarlo en el portal')}
+${letraChica(`${leyenda}<br><a href="${escaparHtml(enlaceBaja)}" style="color:#6b7280">Dejar de recibir recordatorios y comprobantes</a>`)}`),
+    texto: `Hola ${nombre}:
+
+El club registró este pago. Gracias.
+
+Recibo ${numero}, ${alumno}
+${pago}
+${items.map((i) => `- ${i.detalle}: ${FORMATO_PESOS.format(i.monto)}`).join('\n')}
+
+Total pagado: ${FORMATO_PESOS.format(total)}
+
+Descargarlo en el portal: ${enlacePortal}
+
+${leyenda}
+
+Dejar de recibir recordatorios y comprobantes: ${enlaceBaja}`,
   };
 }
