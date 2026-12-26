@@ -7,7 +7,7 @@ import { ROLES_GESTION } from '../constants/rolUsuario.constants.js';
 import { anotarAuditoria } from '../lib/auditoria.js';
 
 // Configuración anual "plana" para el registro de auditoría: { "Descuento familiar", "Cuota Enero", "Clase Enero", ... }.
-function aplanarConfiguracionAnual(c: Awaited<ReturnType<typeof obtenerConfiguracionAnual>>) {
+function aplanarConfiguracionAnual(c: Awaited<ReturnType<typeof prepararConfiguracionAnual>>) {
   return {
     'Descuento familiar': c.descuentoFamiliar,
     ...Object.fromEntries(c.cuotasMensuales.map((m) => [`Cuota ${m.mes}`, m.cuotaMensual])),
@@ -15,10 +15,9 @@ function aplanarConfiguracionAnual(c: Awaited<ReturnType<typeof obtenerConfigura
   };
 }
 import {
-  obtenerConfiguracionAnual,
+  prepararConfiguracionAnual,
   obtenerConfiguracionGeneral,
   obtenerMesActual,
-  type ConfiguracionAnualConMeses,
 } from '../lib/configuracion.js';
 import { correoConfigurado } from '../lib/correo.js';
 import { estadoDeRecordatorios } from '../lib/recordatorios.js';
@@ -46,7 +45,7 @@ const configuracionAnualSchema = z.object({
   preciosClaseSuelta: doceMeses(z.object({ mes: z.enum(VALORES_MES), precio: z.number().nonnegative() })),
 });
 
-function aRespuestaAnual(configuracion: ConfiguracionAnualConMeses) {
+function aRespuestaAnual(configuracion: Awaited<ReturnType<typeof prepararConfiguracionAnual>>) {
   const mesActual = obtenerMesActual();
   return {
     id: configuracion.id,
@@ -61,7 +60,7 @@ function aRespuestaAnual(configuracion: ConfiguracionAnualConMeses) {
 
 async function armarRespuesta() {
   const general = await obtenerConfiguracionGeneral();
-  const anual = await obtenerConfiguracionAnual(general.anioActivo);
+  const anual = await prepararConfiguracionAnual(general.anioActivo);
   return {
     general: { ...general, mesActual: obtenerMesActual() },
     anual: aRespuestaAnual(anual),
@@ -93,7 +92,7 @@ configuracionRouter.put('/general', async (req, res) => {
   if (anioActivo !== existente.anioActivo) {
     // Cambio de temporada: se prepara la configuración del año (copiada del anterior),
     // las 12 cuotas de cada alumno (hoja Pagos) y los 12 sueldos de cada empleado activo.
-    await obtenerConfiguracionAnual(anioActivo);
+    await prepararConfiguracionAnual(anioActivo);
     await generarCuotasDelAnio(anioActivo);
     const empleados = await prisma.empleado.findMany({ where: { activo: true } });
     await prisma.sueldo.createMany({
@@ -177,7 +176,7 @@ configuracionRouter.put('/anual/:anio', async (req, res) => {
     return;
   }
 
-  const configuracionAntes = await obtenerConfiguracionAnual(anio);
+  const configuracionAntes = await prepararConfiguracionAnual(anio);
   const { id } = configuracionAntes;
   const { descuentoFamiliar, cuotasMensuales, preciosClaseSuelta } = resultado.data;
 
@@ -201,7 +200,7 @@ configuracionRouter.put('/anual/:anio', async (req, res) => {
   anotarAuditoria(res, {
     registroId: id,
     antes: aplanarConfiguracionAnual(configuracionAntes),
-    despues: aplanarConfiguracionAnual(await obtenerConfiguracionAnual(anio)),
+    despues: aplanarConfiguracionAnual(await prepararConfiguracionAnual(anio)),
     descripcion: `Editó cuotas, precios de clase y descuento de ${anio}`,
   });
   res.json(await armarRespuesta());

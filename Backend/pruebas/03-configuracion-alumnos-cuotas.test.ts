@@ -14,8 +14,10 @@ import {
   crearAlumno,
   cuotasDe,
   estadoEsperadoImpaga,
+  prisma,
   vaciarBase,
 } from './ayudantes.js';
+import { obtenerConfiguracionAnual } from '../src/lib/configuracion.js';
 
 let admin: Cliente;
 before(async () => {
@@ -196,6 +198,29 @@ test('Cuotas: filtro por año y años sin configuración', async () => {
   assert.equal(anterior.status, 200);
   assert.equal(anterior.body.cuotas.length, 0, 'nadie ingresó antes del año activo');
   assert.equal((await admin.get('/api/pagos?anio=abc')).status, 400);
+});
+
+test('Mirar otro año no guarda nada, y ese año sigue los precios vigentes', async () => {
+  await crearAlumno(admin, { nombreCompleto: 'Mira, Años', anioIngreso: ANIO - 2 });
+  const contar = async () => [await prisma.pagoCuota.count(), await prisma.configuracionAnual.count()];
+  const antes = await contar();
+  for (const anio of [ANIO - 1, ANIO + 1, ANIO + 5]) {
+    for (const ruta of ['pagos', 'resumenes/resumen-anual', 'resumenes/panel', 'resumenes/cobrar', 'clases']) {
+      assert.equal((await admin.get(`/api/${ruta}?anio=${anio}`)).status, 200, `${ruta} ${anio}`);
+    }
+    assert.equal((await admin.get(`/api/pagos?anio=${anio}`)).body.cuotas.length, 0);
+  }
+  assert.deepEqual(await contar(), antes);
+
+  // Un aumento cargado después de mirar el año siguiente llega a ese año.
+  const conCuota = (cuotaDe: (mes: string) => number) => ({
+    descuentoFamiliar: DESCUENTO,
+    cuotasMensuales: MESES.map((mes) => ({ mes, cuotaMensual: cuotaDe(mes) })),
+    preciosClaseSuelta: MESES.map((mes) => ({ mes, precio: 2000 })),
+  });
+  await admin.put(`/api/configuracion/anual/${ANIO}`, conCuota(() => 15000));
+  assert.ok((await obtenerConfiguracionAnual(ANIO + 1)).cuotasMensuales.every((c) => c.cuotaMensual === 15000));
+  await cargarConfiguracion(admin); // como estaba, para las pruebas que siguen
 });
 
 test('Cambio de temporada: config copiada, 12 cuotas por alumno y 12 sueldos por empleado activo', async () => {

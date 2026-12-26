@@ -20,7 +20,7 @@ before(async () => {
   const a = await crearAlumno(admin, { nombreCompleto: RARO, telefono: '01112345678' });
   const b = await crearAlumno(admin, { nombreCompleto: '=1+1', esFamiliar: true, anioIngreso: ANIO - 1, mesIngreso: 'Diciembre' });
   await admin.put(`/api/alumnos/${b.id}`, { tipoCuota: 'Becada', becaMonto: 3000, motivoCuota: 'dato reservado' });
-  await admin.get(`/api/pagos?anio=${ANIO - 1}`); // genera la cuota que debe del año anterior
+  await prisma.pagoCuota.create({ data: { alumnoId: b.id, anio: ANIO - 1, mes: 'Diciembre', tipoCuota: 'Becada', becaMonto: 3000 } }); // debe del año anterior
   const cuota = (await cuotasDe(admin, a.id))[INDICE_MES_ACTUAL];
   await admin.put(`/api/pagos/${cuota.id}`, { pago: true, fechaPago: FECHA, medioDePago: 'Efectivo', noVino: false });
   await admin.post('/api/clases', { fecha: FECHA, alumnoId: b.id, pago: false });

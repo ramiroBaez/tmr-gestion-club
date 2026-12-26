@@ -327,7 +327,7 @@ export function PagosPage() {
 
       {!cargando && !error && cuotas.length === 0 && (
         <p className="text-sm text-gray-500">
-          No hay cuotas para {anio}. Se generan automáticamente al dar de alta un alumno.
+          No hay cuotas para {anio}. Se generan solas cuando ese año pasa a ser el año activo, en Configuración.
         </p>
       )}
       {!cargando && !error && cuotas.length > 0 && cuotasFiltradas.length === 0 && (

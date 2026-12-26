@@ -9,7 +9,7 @@ import { calcularResumenAnual, cargarDatosDelAnio } from './resumenes.js';
 // año y todo lo que se debe, de cualquier año. Los números salen de las mismas funciones que las pantallas.
 // El motivo de la beca no se incluye: es una nota interna y el archivo puede salir del club.
 export async function armarExcelDelAnio(anio: number): Promise<Buffer> {
-  // Primero los datos del año: completa las cuotas que falten antes de leer lo demás.
+  // Primero los datos del año: si es el activo, completa las cuotas que falten antes de leer lo demás.
   const datos = await cargarDatosDelAnio(anio);
   const alumnos = await conDerivados(await prisma.alumno.findMany());
   const porNombre = (a: { nombreCompleto: string }, b: { nombreCompleto: string }) => a.nombreCompleto.localeCompare(b.nombreCompleto, 'es');

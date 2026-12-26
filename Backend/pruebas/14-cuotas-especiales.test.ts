@@ -166,7 +166,9 @@ test('El cambio de tarifa queda en Actividad con el antes y el después', async 
 
 test('Año nuevo: las cuotas generadas heredan la tarifa del alumno', async () => {
   const a = await nuevo('Hereda, Tarifa', { tipoCuota: 'Becada', becaPorcentaje: 0.25 });
+  await admin.put('/api/configuracion/general', { anioActivo: ANIO + 1, categoriasGasto: ['Otros'] });
   const siguiente = (await admin.get(`/api/pagos?anio=${ANIO + 1}`)).body.cuotas.filter((c: any) => c.alumnoId === a.id);
+  await admin.put('/api/configuracion/general', { anioActivo: ANIO, categoriasGasto: ['Otros'] });
   assert.equal(siguiente.length, 12);
   assert.ok(siguiente.every((c: any) => c.tipoCuota === 'Becada' && c.becaPorcentaje === 0.25));
 });

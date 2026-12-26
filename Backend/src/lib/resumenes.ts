@@ -1,6 +1,6 @@
 import { prisma } from './prisma.js';
 import { obtenerConfiguracionAnual } from './configuracion.js';
-import { calcularCuotaVigente, calcularEstadoPagoCuota, generarCuotasDelAnio } from './pagosCuota.js';
+import { calcularCuotaVigente, calcularEstadoPagoCuota, completarCuotasSiEsElAnioActivo } from './pagosCuota.js';
 import { calcularPrecioClaseVigente } from './clasesSueltas.js';
 import { calcularTotalesSueldo, incluirRelaciones } from './sueldos.js';
 import { VALORES_MES, type Mes } from '../constants/mes.constants.js';
@@ -15,7 +15,7 @@ const ALQUILER_CANCHA = CATEGORIAS_GASTO_SEMILLA[0]; // 'Alquiler cancha', fila 
 const sumar = (valores: number[]) => valores.reduce((total, v) => total + v, 0);
 
 export async function cargarDatosDelAnio(anio: number) {
-  await generarCuotasDelAnio(anio);
+  await completarCuotasSiEsElAnioActivo(anio);
   const rangoDelAnio = { gte: new Date(`${anio}-01-01`), lt: new Date(`${anio + 1}-01-01`) };
   const [configuracion, cuotas, clases, gastos, sueldos] = await Promise.all([
     obtenerConfiguracionAnual(anio),

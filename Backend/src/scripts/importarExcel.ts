@@ -13,7 +13,7 @@ try {
 }
 
 const { prisma } = await import('../lib/prisma.js');
-const { obtenerConfiguracionGeneral, obtenerConfiguracionAnual } = await import('../lib/configuracion.js');
+const { obtenerConfiguracionGeneral, prepararConfiguracionAnual } = await import('../lib/configuracion.js');
 const { leerLibro, fechaExcelAIso } = await import('./lectorXlsx.js');
 const { VALORES_MES } = await import('../constants/mes.constants.js');
 const { MEDIOS_DE_PAGO, VALORES_MEDIO_DE_PAGO } = await import('../constants/medioDePago.constants.js');
@@ -164,7 +164,7 @@ await prisma.configuracionGeneral.update({
     ...(categoriasEdad.length ? { categoriasEdadTorneo: categoriasEdad } : {}),
   },
 });
-const anual = await obtenerConfiguracionAnual(anio);
+const anual = await prepararConfiguracionAnual(anio);
 
 await prisma.$transaction(
   async (tx) => {

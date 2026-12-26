@@ -1,6 +1,6 @@
 import type { Alumno, PagoCuota } from '@prisma/client';
 import { prisma } from './prisma.js';
-import type { ConfiguracionAnualConMeses } from './configuracion.js';
+import { obtenerConfiguracionGeneral, type ConfiguracionAnualConMeses } from './configuracion.js';
 import { VALORES_MES, type Mes } from '../constants/mes.constants.js';
 import { ESTADOS_PAGO_CUOTA, type EstadoPagoCuota } from '../constants/estadoPagoCuota.constants.js';
 import { TIPOS_CUOTA } from '../constants/tipoCuota.constants.js';
@@ -134,6 +134,13 @@ export async function generarCuotasDelAnio(anio: number, alumnoIds?: string[]) {
     ),
     skipDuplicates: true,
   });
+}
+
+// Antes de mostrar un año: completa las cuotas que falten, pero solo si es la temporada activa. Mirar otro
+// año no crea nada (antes cada año que se escribía en el filtro dejaba 12 cuotas por alumno en la base).
+export async function completarCuotasSiEsElAnioActivo(anio: number) {
+  const { anioActivo } = await obtenerConfiguracionGeneral();
+  if (anio === anioActivo) await generarCuotasDelAnio(anio);
 }
 
 // Al editar un alumno (activo, mes/año de ingreso), se recalcula "Activo ese mes" del mes actual

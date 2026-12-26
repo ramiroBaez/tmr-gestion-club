@@ -13,7 +13,7 @@ import {
   aRespuestaCuota,
   calcularActivoEseMes,
   calcularCuotaVigente,
-  generarCuotasDelAnio,
+  completarCuotasSiEsElAnioActivo,
   indiceMes,
 } from '../lib/pagosCuota.js';
 import { VALORES_MEDIO_DE_PAGO } from '../constants/medioDePago.constants.js';
@@ -249,8 +249,7 @@ pagosRouter.get('/', async (req, res) => {
     return;
   }
 
-  // Completa las filas que falten (alumnos cargados antes de este módulo o un año nuevo).
-  await generarCuotasDelAnio(anio);
+  await completarCuotasSiEsElAnioActivo(anio);
   const configuracion = await obtenerConfiguracionAnual(anio);
 
   const cuotas = await prisma.pagoCuota.findMany({ where: { anio }, include: incluirAlumno });

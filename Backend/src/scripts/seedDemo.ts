@@ -28,7 +28,7 @@ if (process.env.ALLOW_DEMO_SEED !== 'true') {
 if (!process.env.DATABASE_URL) salirConError('Falta DATABASE_URL.');
 
 const { prisma } = await import('../lib/prisma.js');
-const { obtenerConfiguracionGeneral, obtenerConfiguracionAnual } = await import('../lib/configuracion.js');
+const { obtenerConfiguracionGeneral, prepararConfiguracionAnual } = await import('../lib/configuracion.js');
 const { generarCuotasDelAnio, calcularCuotaVigente, calcularActivoEseMes } = await import('../lib/pagosCuota.js');
 const { generarMesesDelFijo } = await import('../lib/gastosFijos.js');
 const { calcularMontoAPagar } = await import('../lib/torneos.js');
@@ -106,14 +106,14 @@ for (const { nombreUsuario, password, rol } of USUARIOS_DEMO) {
 
 // Configuración: la cuota y la clase suelta suben a mitad de año.
 await obtenerConfiguracionGeneral();
-const { id: configuracionId } = await obtenerConfiguracionAnual(anio);
+const { id: configuracionId } = await prepararConfiguracionAnual(anio);
 await prisma.configuracionAnual.update({ where: { id: configuracionId }, data: { descuentoFamiliar: 0.15 } });
 for (const [i, mes] of VALORES_MES.entries()) {
   const where = { configuracionAnualId_mes: { configuracionAnualId: configuracionId, mes } };
   await prisma.cuotaMensualConfig.update({ where, data: { cuotaMensual: i < 6 ? 28000 : 33000 } });
   await prisma.precioClaseSueltaConfig.update({ where, data: { precio: i < 6 ? 7000 : 8500 } });
 }
-const configuracion = await obtenerConfiguracionAnual(anio);
+const configuracion = await prepararConfiguracionAnual(anio);
 
 // Alumnos: 40, con grupos familiares, becas, un exento y algunos inactivos.
 const FAMILIAS: Record<number, number> = { 0: 0, 1: 0, 2: 1, 3: 1, 4: 1, 5: 2, 6: 2 }; // alumno → familia
