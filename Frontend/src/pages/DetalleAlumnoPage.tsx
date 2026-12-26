@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { AccesosPortal } from '../components/cards/AccesosPortal'
 import { MesaDelAnio } from '../components/cards/MesaDelAnio'
 import { TarjetaResumen } from '../components/cards/TarjetaResumen'
 import { Avatar } from '../components/elements/Avatar'
@@ -11,6 +12,7 @@ import { CLASE_CAMPO_FILTRO } from '../components/elements/Filtro'
 import { Tabla, type ColumnaTabla } from '../components/elements/Tabla'
 import { AlumnoModal } from '../components/modals/AlumnoModal'
 import { RegistrarPagoModal } from '../components/modals/RegistrarPagoModal'
+import { MODO_DEMO } from '../constants/demo.constants'
 import { FORMATO_PESOS, formatearFecha } from '../constants/formato.constants'
 import { linkRecordatorioDeudaWhatsApp } from '../constants/whatsapp.constants'
 import { useAvisos } from '../hooks/useAvisos'
@@ -217,6 +219,8 @@ export function DetalleAlumnoPage() {
           <Tabla simple filas={detalle.torneos} columnas={COLUMNAS_TORNEOS} claveFila={(t) => t.id} textoVacio={`No se anotó en torneos en ${anio}.`} />
         </section>
       </div>
+
+      {!MODO_DEMO && <AccesosPortal alumno={alumno} />}
 
       <AlumnoModal
         abierto={editando}

@@ -10,7 +10,7 @@ import { apiFetch, ErrorApi } from '../hooks/apiCliente'
 import { olvidePasswordSchema, type OlvidePasswordInput } from '../types/schemas/recuperarPassword.schema'
 
 // Pide el enlace para elegir una contraseña nueva. La respuesta es la misma exista o no la cuenta.
-export function OlvidePasswordPage() {
+export function OlvidePasswordPage({ portal = false }: { portal?: boolean }) {
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null)
   const {
@@ -22,7 +22,7 @@ export function OlvidePasswordPage() {
   async function alEnviar(datos: OlvidePasswordInput) {
     setErrorEnvio(null)
     try {
-      const respuesta = await apiFetch<{ mensaje: string }>('/api/auth/olvide-password', { method: 'POST', body: JSON.stringify(datos) })
+      const respuesta = await apiFetch<{ mensaje: string }>(`${portal ? '/api/portal' : '/api/auth'}/olvide-password`, { method: 'POST', body: JSON.stringify(datos) })
       setMensaje(respuesta.mensaje)
     } catch (error) {
       setErrorEnvio(error instanceof ErrorApi ? error.message : 'No se pudo enviar el pedido. Probá de nuevo.')
@@ -31,6 +31,7 @@ export function OlvidePasswordPage() {
 
   return (
     <PantallaAcceso
+      portal={portal}
       titulo={mensaje ? 'Revisá tu correo' : 'Recuperar contraseña'}
       descripcion={mensaje ?? 'Ingresá tu email y te mandamos un enlace para elegir una contraseña nueva.'}
     >
@@ -47,7 +48,7 @@ export function OlvidePasswordPage() {
           </Boton>
         </form>
       )}
-      <Link to="/login" className="mt-4 inline-flex min-h-9 items-center text-sm font-medium text-brand hover:text-brand-dark hover:underline">
+      <Link to={portal ? '/portal/login' : '/login'} className="mt-4 inline-flex min-h-9 items-center text-sm font-medium text-brand hover:text-brand-dark hover:underline">
         Volver a ingresar
       </Link>
     </PantallaAcceso>

@@ -62,7 +62,7 @@ const FORMATO_FECHA_HOY = new Intl.DateTimeFormat('es-AR', { weekday: 'long', da
 const ICONO_RELLENO = { fontVariationSettings: '"FILL" 1' }
 
 export function Layout() {
-  const { usuario, cerrarSesion } = useAuth()
+  const { usuario, cerrarSesion, cambiarPassword } = useAuth()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [menuAbierto, setMenuAbierto] = useState(false)
@@ -223,7 +223,13 @@ export function Layout() {
           )}
         </div>
       </aside>
-      <CambiarPasswordModal abierto={cambiandoPassword} alCerrar={() => setCambiandoPassword(false)} />
+      <CambiarPasswordModal
+        abierto={cambiandoPassword}
+        alCerrar={() => setCambiandoPassword(false)}
+        nombreUsuario={usuario?.nombreUsuario}
+        identificador={usuario?.nombreUsuario ?? ''}
+        alCambiar={cambiarPassword}
+      />
       <main className="min-w-0 flex-1">
         <AvisoDemo />
         {/* Barra superior de compu: dónde estoy + fecha de hoy. */}

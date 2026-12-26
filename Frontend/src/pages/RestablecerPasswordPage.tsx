@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Boton } from '../components/elements/Boton'
 import { CampoTexto } from '../components/elements/CampoTexto'
 import { MensajeError } from '../components/elements/EstadoCarga'
@@ -9,15 +9,13 @@ import { RequisitoPassword } from '../components/elements/RequisitoPassword'
 import { PantallaAcceso } from '../components/layout/PantallaAcceso'
 import { LARGO_MINIMO_PASSWORD, REQUISITOS_PASSWORD } from '../constants/password.constants'
 import { apiFetch, ErrorApi } from '../hooks/apiCliente'
-import { useAuth } from '../hooks/useAuth'
 import { restablecerPasswordSchema, type RestablecerPasswordInput } from '../types/schemas/recuperarPassword.schema'
 
 // Se llega desde el enlace del correo: el token viene en el fragmento (#token=…), que no viaja al servidor.
-export function RestablecerPasswordPage() {
+export function RestablecerPasswordPage({ portal = false }: { portal?: boolean }) {
+  const api = portal ? '/api/portal' : '/api/auth'
   const { hash } = useLocation()
   const token = new URLSearchParams(hash.slice(1)).get('token')
-  const navigate = useNavigate()
-  const { cerrarSesion } = useAuth()
   const [listo, setListo] = useState(false)
   const [verPasswords, setVerPasswords] = useState(false)
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null)
@@ -35,7 +33,7 @@ export function RestablecerPasswordPage() {
   async function alEnviar({ passwordNueva }: RestablecerPasswordInput) {
     setErrorEnvio(null)
     try {
-      await apiFetch('/api/auth/restablecer-password', { method: 'POST', body: JSON.stringify({ token, passwordNueva }) })
+      await apiFetch(`${api}/restablecer-password`, { method: 'POST', body: JSON.stringify({ token, passwordNueva }) })
       setListo(true)
     } catch (error) {
       setErrorEnvio(error instanceof ErrorApi ? error.message : 'No se pudo cambiar la contraseña. Probá de nuevo.')
@@ -44,13 +42,13 @@ export function RestablecerPasswordPage() {
 
   // Si en este navegador había una sesión abierta, ya no vale: se descarta antes de ir a ingresar.
   async function irAIngresar() {
-    await cerrarSesion().catch(() => undefined)
-    navigate('/login', { replace: true })
+    await apiFetch(`${api}/logout`, { method: 'POST' }).catch(() => undefined)
+    window.location.replace(portal ? '/portal/login' : '/login')
   }
 
   if (listo) {
     return (
-      <PantallaAcceso titulo="Contraseña cambiada" descripcion="Ya podés ingresar con la nueva. Se cerraron las sesiones que tenías abiertas.">
+      <PantallaAcceso portal={portal} titulo="Contraseña cambiada" descripcion="Ya podés ingresar con la nueva. Se cerraron las sesiones que tenías abiertas.">
         <Boton className="w-full" onClick={irAIngresar}>
           Ir a ingresar
         </Boton>
@@ -60,7 +58,7 @@ export function RestablecerPasswordPage() {
 
   const tipo = verPasswords ? 'text' : 'password'
   return (
-    <PantallaAcceso titulo="Contraseña nueva" descripcion="Elegí la contraseña con la que vas a ingresar de ahora en más.">
+    <PantallaAcceso portal={portal} titulo="Contraseña nueva" descripcion="Elegí la contraseña con la que vas a ingresar de ahora en más.">
       {token ? (
         <form onSubmit={handleSubmit(alEnviar)} noValidate>
           <CampoTexto
@@ -103,7 +101,7 @@ export function RestablecerPasswordPage() {
         <MensajeError mensaje="El enlace está incompleto. Abrilo de nuevo desde el correo o pedí otro." />
       )}
       <Link
-        to="/olvide-password"
+        to={portal ? '/portal/olvide-password' : '/olvide-password'}
         className="mt-4 inline-flex min-h-9 items-center text-sm font-medium text-brand hover:text-brand-dark hover:underline"
       >
         Pedir un enlace nuevo

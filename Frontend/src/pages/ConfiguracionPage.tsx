@@ -16,7 +16,9 @@ import {
 } from '../types/schemas/configuracionAnual.schema'
 import {
   configuracionGeneralFormSchema,
+  transferenciaFormSchema,
   type ConfiguracionGeneralFormInput,
+  type TransferenciaFormInput,
 } from '../types/schemas/configuracionGeneral.schema'
 import { Cargando, MensajeError } from '../components/elements/EstadoCarga'
 
@@ -113,6 +115,58 @@ function FormularioGeneral({ general, cuotaDelMesActual, alGuardar }: Formulario
               {mensaje.texto}
             </span>
           )}
+          <Boton type="submit" disabled={isSubmitting || !isDirty}>
+            {isSubmitting ? 'Guardando…' : 'Guardar'}
+          </Boton>
+        </div>
+      </form>
+    </Tarjeta>
+  )
+}
+
+interface FormularioTransferenciaProps {
+  general: ConfiguracionGeneral
+  alGuardar: (datos: TransferenciaFormInput) => Promise<void>
+}
+
+function FormularioTransferencia({ general, alGuardar }: FormularioTransferenciaProps) {
+  const [mensaje, setMensaje] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm<TransferenciaFormInput>({
+    resolver: zodResolver(transferenciaFormSchema),
+    defaultValues: {
+      aliasTransferencia: general.aliasTransferencia ?? '',
+      cbuTransferencia: general.cbuTransferencia ?? '',
+      titularTransferencia: general.titularTransferencia ?? '',
+    },
+  })
+
+  async function alEnviar(datos: TransferenciaFormInput) {
+    setMensaje(null)
+    try {
+      await alGuardar(datos)
+      reset(datos)
+      setMensaje({ tipo: 'ok', texto: 'Guardado' })
+    } catch (error) {
+      setMensaje({ tipo: 'error', texto: mensajeDeError(error) })
+    }
+  }
+
+  return (
+    <Tarjeta titulo="Datos para transferir">
+      <p className="mb-4 text-sm text-gray-600">Los ven los alumnos en su portal, al lado de lo que tienen pendiente. Lo que dejes vacío no aparece.</p>
+      <form onSubmit={handleSubmit(alEnviar)} noValidate>
+        <div className="grid gap-x-4 sm:grid-cols-3">
+          <CampoTexto id="aliasTransferencia" etiqueta="Alias" autoCapitalize="none" spellCheck={false} error={errors.aliasTransferencia?.message} {...register('aliasTransferencia')} />
+          <CampoTexto id="cbuTransferencia" etiqueta="CBU o CVU" inputMode="numeric" error={errors.cbuTransferencia?.message} {...register('cbuTransferencia')} />
+          <CampoTexto id="titularTransferencia" etiqueta="A nombre de" error={errors.titularTransferencia?.message} {...register('titularTransferencia')} />
+        </div>
+        <div className="flex items-center justify-end gap-3">
+          {mensaje && <span className={`text-xs ${mensaje.tipo === 'ok' ? 'text-emerald-700' : 'text-red-600'}`}>{mensaje.texto}</span>}
           <Boton type="submit" disabled={isSubmitting || !isDirty}>
             {isSubmitting ? 'Guardando…' : 'Guardar'}
           </Boton>
@@ -235,7 +289,7 @@ function FormularioAnual({ anual, alGuardar }: FormularioAnualProps) {
 }
 
 export function ConfiguracionPage() {
-  const { configuracion, cargando, error, guardarGeneral, guardarAnual } = useConfiguracion()
+  const { configuracion, cargando, error, guardarGeneral, guardarTransferencia, guardarAnual } = useConfiguracion()
 
   return (
     <>
@@ -256,6 +310,7 @@ export function ConfiguracionPage() {
             cuotaDelMesActual={configuracion.anual.cuotaDelMesActual}
             alGuardar={guardarGeneral}
           />
+          <FormularioTransferencia general={configuracion.general} alGuardar={guardarTransferencia} />
           <FormularioAnual
             key={`anual-${configuracion.anual.anio}`}
             anual={configuracion.anual}

@@ -121,6 +121,26 @@ configuracionRouter.put('/general', async (req, res) => {
   res.json(await armarRespuesta());
 });
 
+// Datos para transferir que ven los alumnos en su portal. Vacío = no se muestra.
+const datoOpcional = (esquema: z.ZodType<string, string>) => z.union([z.literal('').transform(() => null), esquema]);
+const transferenciaSchema = z.object({
+  aliasTransferencia: datoOpcional(z.string().trim().regex(/^[A-Za-z0-9.-]{6,20}$/, 'El alias tiene entre 6 y 20 letras, números, puntos o guiones')),
+  cbuTransferencia: datoOpcional(z.string().trim().regex(/^\d{22}$/, 'El CBU o CVU tiene 22 números')),
+  titularTransferencia: datoOpcional(z.string().trim().min(1).max(100)),
+});
+
+configuracionRouter.put('/transferencia', async (req, res) => {
+  const resultado = transferenciaSchema.safeParse(req.body);
+  if (!resultado.success) {
+    res.status(400).json({ error: resultado.error.flatten() });
+    return;
+  }
+  const antes = await obtenerConfiguracionGeneral();
+  const despues = await prisma.configuracionGeneral.update({ where: { id: antes.id }, data: resultado.data });
+  anotarAuditoria(res, { registroId: antes.id, antes, despues, descripcion: 'Cambió los datos para transferir que ven los alumnos' });
+  res.json(await armarRespuesta());
+});
+
 configuracionRouter.put('/anual/:anio', async (req, res) => {
   const anio = Number(String(req.params.anio));
   if (!Number.isInteger(anio) || anio < 2000) {

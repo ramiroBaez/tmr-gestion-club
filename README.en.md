@@ -60,6 +60,7 @@ browser ──► Vercel (web + https + /api) ──► Render (API) ──► N
 - **Monorepo** with two independent npm packages: `Frontend/` and `Backend/`.
 - **Deployment:** Vercel serves the web app and rewrites `/api` to the backend on Render, keeping the session same-site. The demo is a second deployment of the same code with its own database.
 - **Authentication:** JWT in an `httpOnly`, `SameSite=Strict` cookie. No public sign-up: a script creates the first admin, who adds everyone else from the app. Forgotten passwords are reset through an emailed link.
+- **Student portal:** students, or their parents, join by invitation to see fees, payments and balances. Its accounts and sessions are separate from the staff ones.
 - **Roles:** Admin can do everything. Manager can too, except for users and roles. Assistant manages students, drop-in classes, sign-ups and collections, with no access to expenses, payroll, profit or settings.
 - **Audit:** every change is logged and kept for 2 years.
 - **Security:** `Origin` checks, login and per-IP rate limits, security headers, and the server refuses to start in production with an unsafe configuration.

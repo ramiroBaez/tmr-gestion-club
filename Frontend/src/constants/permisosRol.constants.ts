@@ -14,6 +14,7 @@ export const PERMISOS_POR_ROL: PermisoDeRol[] = [
   { seccion: 'Cobrar', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: 'Registrar pagos y deshacer los suyos del día' } },
   { seccion: 'Alumnos', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: 'Cargar, editar y borrar, sin ver la deuda' } },
   { seccion: 'Ficha del alumno (año y deuda)', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: null } },
+  { seccion: 'Invitar alumnos al portal', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: null } },
   { seccion: 'Cuotas', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: null } },
   { seccion: 'Clases sueltas', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: 'Cargar, editar y cobrar, sin borrar' } },
   { seccion: 'Inscripciones a torneos', permisos: { ADMIN: TODO, JEFE: TODO, AYUDANTE: 'Cargar, editar y cobrar, sin borrar' } },

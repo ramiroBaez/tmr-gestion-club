@@ -8,15 +8,15 @@ import { origenesPermitidos } from './entorno.js';
 import { prisma } from './prisma.js';
 
 export const MINUTOS_DE_VALIDEZ = 30;
-const MAXIMO_POR_HORA = 3; // por cuenta: protege la casilla de la persona y el cupo diario de envíos
-const UNA_HORA_MS = 3_600_000;
-const ENLACE_INVALIDO = 'El enlace no es válido o venció. Pedí uno nuevo.';
+export const MAXIMO_POR_HORA = 3; // por cuenta: protege la casilla de la persona y el cupo diario de envíos
+export const UNA_HORA_MS = 3_600_000;
+export const ENLACE_INVALIDO = 'El enlace no es válido o venció. Pedí uno nuevo.';
 
 // En la base solo queda el hash: quien la lea no puede armar un enlace que funcione.
 export const hashDeToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 // En el fragmento (#) el token no viaja al servidor al abrir la página ni queda en sus registros.
-const armarEnlace = (token: string) => `${origenesPermitidos()[0].replace(/\/+$/, '')}/restablecer-password#token=${token}`;
+export const armarEnlace = (ruta: string, token: string) => `${origenesPermitidos()[0].replace(/\/+$/, '')}${ruta}#token=${token}`;
 
 // Deja sin efecto los enlaces pedidos antes (contraseña o email cambiados, cuenta dada de baja).
 export async function anularEnlaces(usuarioId: string, tx: Prisma.TransactionClient = prisma): Promise<void> {
@@ -49,7 +49,7 @@ export async function solicitarRecuperacion(email: string): Promise<void> {
 
   await enviarCorreo({
     para: email,
-    ...correoDeRecuperacion({ nombre: usuario.nombreUsuario, enlace: armarEnlace(token), minutos: MINUTOS_DE_VALIDEZ }),
+    ...correoDeRecuperacion({ nombre: usuario.nombreUsuario, enlace: armarEnlace('/restablecer-password', token), minutos: MINUTOS_DE_VALIDEZ }),
   });
 }
 

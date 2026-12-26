@@ -3,10 +3,15 @@ import { FORMATO_PESOS, formatearFecha } from '../../constants/formato.constants
 import { VALORES_MES } from '../../constants/mes.constants'
 import type { PagoCuota } from '../../types/pagoCuota'
 
-interface MesaDelAnioProps {
+// Lo mínimo que se dibuja de cada mes (el portal de alumnos no recibe el resto).
+export type CuotaDeMesa = Pick<PagoCuota, 'id' | 'mes' | 'pago' | 'fechaPago' | 'medioDePago' | 'clasesPagadas' | 'cuota' | 'estado'> & {
+  noVino?: boolean
+}
+
+interface MesaDelAnioProps<T extends CuotaDeMesa> {
   anio: number
-  cuotas: PagoCuota[]
-  alCobrar: (cuota: PagoCuota) => void
+  cuotas: T[]
+  alCobrar?: (cuota: T) => void // sin esto, la mesa es solo para mirar
 }
 
 const HOY = new Date()
@@ -26,9 +31,10 @@ const PELOTITA: Record<EstadoPagoCuota, string> = {
   [ESTADOS_PAGO_CUOTA.EXENTO]: 'bg-white text-brand',
 }
 
-function Mes({ cuota, esActual, alCobrar }: { cuota: PagoCuota; esActual: boolean; alCobrar: (cuota: PagoCuota) => void }) {
+function Mes<T extends CuotaDeMesa>({ cuota, esActual, alCobrar }: { cuota: T; esActual: boolean; alCobrar?: (cuota: T) => void }) {
   const debe = cuota.estado === ESTADOS_PAGO_CUOTA.DEBE
-  const sePuedeCobrar = debe || cuota.estado === ESTADOS_PAGO_CUOTA.POR_VENCER
+  const sinPagar = debe || cuota.estado === ESTADOS_PAGO_CUOTA.POR_VENCER
+  const sePuedeCobrar = sinPagar && alCobrar !== undefined
   const detalle = cuota.pago
     ? [
         cuota.fechaPago && formatearFecha(cuota.fechaPago),
@@ -54,7 +60,7 @@ function Mes({ cuota, esActual, alCobrar }: { cuota: PagoCuota; esActual: boolea
       </span>
       <span className="mt-2 block">
         <span className={`block text-xs ${debe ? 'font-semibold text-red-700' : 'text-white'}`}>{cuota.estado}</span>
-        {(cuota.pago || sePuedeCobrar) && (
+        {(cuota.pago || sinPagar) && (
           <span className={`block text-base font-semibold tabular-nums ${debe ? 'text-marino-900' : 'text-white'}`}>
             {FORMATO_PESOS.format(cuota.cuota)}
           </span>
@@ -81,7 +87,7 @@ function Mes({ cuota, esActual, alCobrar }: { cuota: PagoCuota; esActual: boolea
 
 // El año del alumno como una mesa de tenis de mesa vista desde arriba: seis meses de cada lado de la red
 // y la línea central entre las dos filas. En celular la mesa se para: la red queda horizontal.
-export function MesaDelAnio({ anio, cuotas, alCobrar }: MesaDelAnioProps) {
+export function MesaDelAnio<T extends CuotaDeMesa>({ anio, cuotas, alCobrar }: MesaDelAnioProps<T>) {
   const mitades = [cuotas.slice(0, 6), cuotas.slice(6)]
   return (
     <div className="flex flex-col rounded-md border-3 border-white bg-brand-dark shadow-elevada ring-1 ring-marino-800/30 lg:flex-row">

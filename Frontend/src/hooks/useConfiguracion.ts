@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { RespuestaConfiguracion } from '../types/configuracionGeneral';
-import type { ConfiguracionGeneralFormInput } from '../types/schemas/configuracionGeneral.schema';
+import type { ConfiguracionGeneralFormInput, TransferenciaFormInput } from '../types/schemas/configuracionGeneral.schema';
 import type { ConfiguracionAnualFormInput } from '../types/schemas/configuracionAnual.schema';
 import { apiFetch } from './apiCliente';
 
@@ -34,6 +34,12 @@ export function useConfiguracion() {
     );
   }
 
+  async function guardarTransferencia(datos: TransferenciaFormInput) {
+    setConfiguracion(
+      await apiFetch<RespuestaConfiguracion>('/api/configuracion/transferencia', { method: 'PUT', body: JSON.stringify(datos) }),
+    );
+  }
+
   async function guardarAnual(anio: number, { descuentoFamiliarPorcentaje, ...resto }: ConfiguracionAnualFormInput) {
     setConfiguracion(
       await apiFetch<RespuestaConfiguracion>(`/api/configuracion/anual/${anio}`, {
@@ -43,5 +49,5 @@ export function useConfiguracion() {
     );
   }
 
-  return { configuracion, cargando, error, recargar, guardarGeneral, guardarAnual };
+  return { configuracion, cargando, error, recargar, guardarGeneral, guardarTransferencia, guardarAnual };
 }

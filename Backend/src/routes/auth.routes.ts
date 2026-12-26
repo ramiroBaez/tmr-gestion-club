@@ -4,8 +4,9 @@ import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { firmarToken } from '../lib/jwt.js';
 import { esDemo, esProduccion } from '../lib/entorno.js';
-import { LimiteIntentos, minutosParaReintentar } from '../lib/limiteIntentos.js';
+import { LimiteIntentos, LimitesDeIngreso, minutosParaReintentar, QUINCE_MINUTOS } from '../lib/limiteIntentos.js';
 import { requiereAutenticacion } from '../middleware/auth.middleware.js';
+import { limitarPorIp } from '../middleware/seguridad.middleware.js';
 import { ACCIONES_AUDITORIA, anotarAuditoria } from '../lib/auditoria.js';
 import { correoConfigurado } from '../lib/correo.js';
 import { anularEnlaces, restablecerPassword, solicitarRecuperacion } from '../lib/recuperacion.js';
@@ -21,14 +22,7 @@ const loginSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
-const QUINCE_MINUTOS = 15 * 60_000;
-// Intentos FALLIDOS (los exitosos no cuentan):
-// - 5 por usuario desde una misma IP: frena a quien prueba contraseñas contra una cuenta.
-// - 20 por IP en total: frena a quien prueba muchos usuarios distintos.
-// - 50 por usuario desde cualquier IP: frena un ataque repartido entre muchas IPs.
-const fallidosPorIpYUsuario = new LimiteIntentos(5, QUINCE_MINUTOS);
-const fallidosPorIp = new LimiteIntentos(20, QUINCE_MINUTOS);
-const fallidosPorUsuario = new LimiteIntentos(50, QUINCE_MINUTOS);
+const limitesDeIngreso = new LimitesDeIngreso();
 
 // Hash de relleno: si el usuario no existe se compara igual contra algo, para que la respuesta tarde
 // lo mismo y no se pueda averiguar qué usuarios existen midiendo el tiempo.
@@ -55,13 +49,8 @@ authRouter.post('/login', async (req, res) => {
   const usuario = await buscarPorIdentificador(nombreUsuario);
   // Misma clave se escriba el email o el nombre: si no, cada cuenta tendría el doble de intentos.
   const claveUsuario = (usuario?.nombreUsuario ?? nombreUsuario).toLowerCase();
-  const claveIpUsuario = `${ip}|${claveUsuario}`;
 
-  const espera = Math.max(
-    fallidosPorIpYUsuario.bloqueadoPor(claveIpUsuario),
-    fallidosPorIp.bloqueadoPor(ip),
-    fallidosPorUsuario.bloqueadoPor(claveUsuario),
-  );
+  const espera = limitesDeIngreso.bloqueadoPor(ip, claveUsuario);
   if (espera > 0) {
     res.setHeader('Retry-After', String(Math.ceil(espera / 1000)));
     res.status(429).json({
@@ -73,9 +62,7 @@ authRouter.post('/login', async (req, res) => {
   const passwordValida = await bcrypt.compare(password, usuario?.passwordHash ?? HASH_DE_RELLENO);
 
   if (!usuario || !usuario.activo || !passwordValida) {
-    fallidosPorIpYUsuario.registrar(claveIpUsuario);
-    fallidosPorIp.registrar(ip);
-    fallidosPorUsuario.registrar(claveUsuario);
+    limitesDeIngreso.registrarFallido(ip, claveUsuario);
     // Queda en el log del servidor para detectar ataques (nunca se loguea la contraseña).
     console.warn(`Login fallido para "${nombreUsuario.slice(0, 50)}" desde ${ip}`);
     anotarAuditoria(res, {
@@ -91,7 +78,7 @@ authRouter.post('/login', async (req, res) => {
     return;
   }
 
-  fallidosPorIpYUsuario.reiniciar(claveIpUsuario);
+  limitesDeIngreso.registrarIngreso(ip, claveUsuario);
   anotarAuditoria(res, {
     accion: ACCIONES_AUDITORIA.INGRESO,
     usuarioId: usuario.id,
@@ -194,22 +181,6 @@ authRouter.post('/cambiar-password', requiereAutenticacion, async (req, res) => 
 
 // ---- Olvidé mi contraseña (sin sesión): enlace por correo, sirve 30 minutos y una sola vez ----
 
-// Tope por IP de todos los pedidos, salgan bien o mal.
-function limitarPorIp(maximo: number) {
-  const pedidos = new LimiteIntentos(maximo, QUINCE_MINUTOS);
-  return (req: Request, res: Response, next: NextFunction) => {
-    const ip = req.ip ?? 'desconocida';
-    const espera = pedidos.bloqueadoPor(ip);
-    if (espera > 0) {
-      res.setHeader('Retry-After', String(Math.ceil(espera / 1000)));
-      res.status(429).json({ error: `Demasiados pedidos. Probá de nuevo en ${minutosParaReintentar(espera)} minutos.` });
-      return;
-    }
-    pedidos.registrar(ip);
-    next();
-  };
-}
-
 // En la demo los usuarios son compartidos y sus emails, inventados.
 function bloquearEnDemo(_req: Request, res: Response, next: NextFunction) {
   if (esDemo()) {
@@ -258,9 +229,7 @@ authRouter.post('/restablecer-password', bloquearEnDemo, limitarPorIp(10), async
   }
   const { usuario } = resultado;
   // Quien se bloqueó probando contraseñas puede entrar en el acto con la nueva.
-  const claveUsuario = usuario.nombreUsuario.toLowerCase();
-  fallidosPorIpYUsuario.reiniciar(`${req.ip ?? 'desconocida'}|${claveUsuario}`);
-  fallidosPorUsuario.reiniciar(claveUsuario);
+  limitesDeIngreso.desbloquear(req.ip ?? 'desconocida', usuario.nombreUsuario.toLowerCase());
   anotarAuditoria(res, {
     accion: ACCIONES_AUDITORIA.RESTABLECER_PASSWORD,
     seccion: 'Usuarios',

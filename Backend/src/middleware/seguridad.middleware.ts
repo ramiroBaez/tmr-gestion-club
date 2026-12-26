@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { esProduccion, origenesPermitidos } from '../lib/entorno.js';
-import { LimiteIntentos } from '../lib/limiteIntentos.js';
+import { LimiteIntentos, minutosParaReintentar, QUINCE_MINUTOS } from '../lib/limiteIntentos.js';
 
 // Cabeceras de seguridad (lo mismo que haría helmet, sin agregar la dependencia).
 // La API solo devuelve JSON: no se puede embeber, no carga nada y no se guarda en caché.
@@ -29,6 +29,22 @@ export function verificarOrigen(req: Request, res: Response, next: NextFunction)
     return;
   }
   res.status(403).json({ error: 'Origen no permitido' });
+}
+
+// Tope por IP cada 15 minutos para una ruta sensible: cuenta todos los pedidos, salgan bien o mal.
+export function limitarPorIp(maximo: number) {
+  const pedidos = new LimiteIntentos(maximo, QUINCE_MINUTOS);
+  return (req: Request, res: Response, next: NextFunction) => {
+    const ip = req.ip ?? 'desconocida';
+    const espera = pedidos.bloqueadoPor(ip);
+    if (espera > 0) {
+      res.setHeader('Retry-After', String(Math.ceil(espera / 1000)));
+      res.status(429).json({ error: `Demasiados pedidos. Probá de nuevo en ${minutosParaReintentar(espera)} minutos.` });
+      return;
+    }
+    pedidos.registrar(ip);
+    next();
+  };
 }
 
 // Tope general de pedidos por IP: frena abusos y scripts que martillan la API.

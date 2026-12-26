@@ -6,6 +6,10 @@ export interface ConfiguracionGeneral {
   anioActivo: number; // temporada actualmente seleccionada
   mesActual: Mes; // derivado (no se persiste): mes de la fecha de hoy, como Config!B7 del Excel
   categoriasGasto: string[]; // catálogo editable; semilla = CATEGORIAS_GASTO_SEMILLA
+  // Datos para transferir que ven los alumnos en su portal.
+  aliasTransferencia: string | null;
+  cbuTransferencia: string | null;
+  titularTransferencia: string | null;
   categoriasEdadTorneo: string[]; // catálogo editable; semilla = CATEGORIAS_EDAD_TORNEO_SEMILLA
 }
 

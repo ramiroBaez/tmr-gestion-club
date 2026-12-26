@@ -27,5 +27,17 @@ export function firmarToken(payload: PayloadToken): string {
 
 // Solo se acepta el algoritmo con el que firmamos (evita trucos como tokens "alg: none").
 export function verificarToken(token: string): TokenVerificado {
-  return jwt.verify(token, obtenerSecreto(), { algorithms: [ALGORITMO] }) as TokenVerificado;
+  const contenido = jwt.verify(token, obtenerSecreto(), { algorithms: [ALGORITMO] }) as TokenVerificado;
+  if (!contenido.usuarioId) throw new Error('El token no es de un usuario del club');
+  return contenido;
 }
+
+// Sesión del portal de alumnos: la audiencia distinta hace que un token de un lado no sirva en el otro.
+const AUDIENCIA_PORTAL = 'portal';
+export const DIAS_SESION_PORTAL = 30;
+
+export const firmarTokenPortal = (cuentaId: string) =>
+  jwt.sign({ cuentaId }, obtenerSecreto(), { expiresIn: `${DIAS_SESION_PORTAL}d`, algorithm: ALGORITMO, audience: AUDIENCIA_PORTAL });
+
+export const verificarTokenPortal = (token: string) =>
+  jwt.verify(token, obtenerSecreto(), { algorithms: [ALGORITMO], audience: AUDIENCIA_PORTAL }) as { cuentaId: string; iat: number };

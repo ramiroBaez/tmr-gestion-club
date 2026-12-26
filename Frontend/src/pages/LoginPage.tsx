@@ -150,6 +150,15 @@ export function LoginPage() {
         </button>
       </form>
 
+      {!MODO_DEMO && (
+        <p className="mt-6 text-center text-sm text-gray-500">
+          ¿Sos alumno o familiar?{' '}
+          <Link to="/portal/login" className="font-medium text-brand hover:text-brand-dark hover:underline">
+            Entrá al portal
+          </Link>
+        </p>
+      )}
+
       {MODO_DEMO && (
         <div className="mt-6 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-600/20">
           <p className="mb-2 font-semibold">Usuarios de prueba</p>

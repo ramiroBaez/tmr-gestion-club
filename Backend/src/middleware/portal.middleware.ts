@@ -1,0 +1,46 @@
+import type { NextFunction, Request, Response } from 'express';
+import { verificarTokenPortal } from '../lib/jwt.js';
+import { esDemo } from '../lib/entorno.js';
+import { ErrorPortal } from '../lib/portal.js';
+import { prisma } from '../lib/prisma.js';
+
+export const COOKIE_PORTAL = 'token_portal';
+
+// Sesión del portal de alumnos. Como en requiereAutenticacion, el token solo no alcanza: la cuenta tiene que
+// seguir existiendo y el token ser posterior al último cierre de sesiones.
+export async function requiereCuentaPortal(req: Request, res: Response, next: NextFunction) {
+  let verificado;
+  try {
+    verificado = verificarTokenPortal(String(req.cookies?.[COOKIE_PORTAL] ?? ''));
+  } catch {
+    res.status(401).json({ error: 'No autenticado' });
+    return;
+  }
+  const cuenta = await prisma.cuentaPortal.findUnique({
+    where: { id: verificado.cuentaId },
+    select: { id: true, nombre: true, email: true, sesionesDesde: true },
+  });
+  if (!cuenta || verificado.iat < Math.floor(cuenta.sesionesDesde.getTime() / 1000)) {
+    res.status(401).json({ error: 'La sesión ya no es válida. Volvé a ingresar.' });
+    return;
+  }
+  req.cuentaPortal = { id: cuenta.id, nombre: cuenta.nombre, email: cuenta.email };
+  next();
+}
+
+// La demo es pública: no se crean cuentas con datos de personas reales.
+export function sinPortalEnDemo(req: Request, res: Response, next: NextFunction) {
+  if (req.method !== 'GET' && esDemo()) {
+    res.status(403).json({ error: 'El portal de alumnos no está disponible en la demo' });
+    return;
+  }
+  next();
+}
+
+export function manejarErrorPortal(error: unknown, _req: Request, res: Response, next: NextFunction) {
+  if (error instanceof ErrorPortal) {
+    res.status(error.status).json({ error: error.message });
+    return;
+  }
+  next(error);
+}

@@ -41,6 +41,15 @@ export function linkRecordatorioDeudaWhatsApp(alumno: { nombreCompleto: string; 
   );
 }
 
+// Invitación al portal. Al alumno, a su teléfono; a un tutor, WhatsApp pide elegir el contacto.
+export function linkInvitacionWhatsApp(alumno: { nombreCompleto: string; telefono: string | null }, esTutor: boolean, enlace: string): string {
+  const nombre = nombreDePila(alumno.nombreCompleto);
+  const mensaje = esTutor
+    ? `Hola! Te invito al portal del club para seguir las cuotas, clases y torneos de ${nombre}. Creá tu cuenta con este enlace (vence en 7 días y es personal):\n${enlace}`
+    : `Hola ${nombre}! Ya podés ver tus cuotas, clases y torneos en el portal del club. Creá tu cuenta con este enlace (vence en 7 días y es personal):\n${enlace}`;
+  return (esTutor ? null : linkWhatsApp(alumno.telefono, mensaje)) ?? `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
+}
+
 // Recordatorio de cuota / clases sueltas del mes (hoja Cobrar del Excel de balance).
 export function linkRecordatorioWhatsApp(deudor: Deudor, mes: string): string | null {
   const nombre = nombreDePila(deudor.alumno.nombreCompleto);

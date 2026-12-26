@@ -68,6 +68,9 @@ model Alumno {
   clasesSueltas ClaseSuelta[]
   inscripciones Inscripcion[]
 
+  vinculosPortal     VinculoPortal[]
+  invitacionesPortal InvitacionPortal[]
+
   creadoEn      DateTime @default(now())
   actualizadoEn DateTime @updatedAt
 }
@@ -250,6 +253,70 @@ model ConfiguracionGeneral {
   // mesActual no se persiste: igual que en el Excel, es el mes de la fecha de hoy.
   categoriasGasto      String[]
   categoriasEdadTorneo String[]
+  // Datos para transferir: los ven los alumnos en su portal.
+  aliasTransferencia   String?
+  cbuTransferencia     String?
+  titularTransferencia String?
+}
+
+// ---- Portal de alumnos (decisión del usuario 2026-12-26) ----
+// Cuentas separadas de Usuario a propósito: otra cookie y otras rutas (/api/portal), así una cuenta de
+// alumno nunca puede usar la API del club.
+model CuentaPortal {
+  id            String    @id @default(uuid())
+  nombre        String
+  email         String    @unique // en minúsculas
+  passwordHash  String
+  creadoEn      DateTime  @default(now())
+  ultimoIngreso DateTime?
+  sesionesDesde DateTime  @default(now()) // los tokens anteriores se rechazan
+
+  vinculos       VinculoPortal[]
+  recuperaciones RecuperacionPortal[]
+}
+
+// Qué alumnos ve cada cuenta. Alumno: la cuenta propia (una por alumno). Tutor: madre, padre o tutor, que
+// puede tener varios alumnos.
+model VinculoPortal {
+  id       String   @id @default(uuid())
+  cuentaId String
+  alumnoId String
+  tipo     String // TipoVinculoPortal
+  creadoEn DateTime @default(now())
+
+  cuenta CuentaPortal @relation(fields: [cuentaId], references: [id], onDelete: Cascade)
+  alumno Alumno       @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
+
+  @@unique([cuentaId, alumnoId])
+  @@index([alumnoId])
+}
+
+// Enlace para crear la cuenta. Como en RecuperacionPassword, solo se guarda el hash del token.
+model InvitacionPortal {
+  id        String    @id @default(uuid())
+  alumnoId  String
+  tipo      String // TipoVinculoPortal
+  tokenHash String    @unique
+  venceEn   DateTime
+  usadoEn   DateTime?
+  creadoEn  DateTime  @default(now())
+
+  alumno Alumno @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
+
+  @@index([alumnoId])
+}
+
+model RecuperacionPortal {
+  id        String    @id @default(uuid())
+  cuentaId  String
+  tokenHash String    @unique
+  venceEn   DateTime
+  usadoEn   DateTime?
+  creadoEn  DateTime  @default(now())
+
+  cuenta CuentaPortal @relation(fields: [cuentaId], references: [id], onDelete: Cascade)
+
+  @@index([cuentaId, creadoEn])
 }
 
 model ConfiguracionAnual {

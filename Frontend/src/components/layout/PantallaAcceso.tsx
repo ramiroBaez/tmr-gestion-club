@@ -9,10 +9,37 @@ interface PantallaAccesoProps {
   titulo: string;
   descripcion: string;
   children: ReactNode;
+  portal?: boolean; // portal de alumnos: cambia los textos de marca
 }
 
 // Marco de las pantallas sin sesión: ingresar y recuperar la contraseña.
-export function PantallaAcceso({ titulo, descripcion, children }: PantallaAccesoProps) {
+const TEXTOS = {
+  club: {
+    leyenda: 'Gestión del club',
+    lema: ['Todo el club,', 'en un solo lugar.'],
+    bajada: 'Cuotas, clases, torneos, gastos y sueldos, con los mismos cálculos de siempre.',
+    puntos: [
+      ['payments', 'Cuotas al día'],
+      ['trophy', 'Torneos e inscripciones'],
+      ['request_quote', 'Cobros por WhatsApp'],
+      ['monitoring', 'Resumen anual'],
+    ],
+  },
+  portal: {
+    leyenda: 'Portal de alumnos',
+    lema: ['Tu año en el club,', 'siempre a mano.'],
+    bajada: 'Mirá tus cuotas, clases y torneos, y enterate de lo que tenés pendiente.',
+    puntos: [
+      ['payments', 'Cuotas del año'],
+      ['receipt_long', 'Lo que ya pagaste'],
+      ['school', 'Clases sueltas'],
+      ['trophy', 'Torneos'],
+    ],
+  },
+};
+
+export function PantallaAcceso({ titulo, descripcion, children, portal = false }: PantallaAccesoProps) {
+  const textos = portal ? TEXTOS.portal : TEXTOS.club;
   return (
     <div className="flex min-h-screen bg-white">
       {/* Panel de marca (compu): azul marino del escudo con el toro de fondo. */}
@@ -32,22 +59,17 @@ export function PantallaAcceso({ titulo, descripcion, children }: PantallaAcceso
         />
         <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-acento via-brand to-marino-700" />
         <div className="relative">
-          <Marca tamanio="grande" claro />
+          <Marca tamanio="grande" claro leyenda={textos.leyenda} />
         </div>
         <div className="relative max-w-md">
           <h2 className="font-display text-6xl leading-[0.95] font-bold tracking-wide text-white uppercase">
-            Todo el club,
+            {textos.lema[0]}
             <br />
-            <span className="bg-linear-to-r from-acento to-acento-300 bg-clip-text text-transparent">en un solo lugar.</span>
+            <span className="bg-linear-to-r from-acento to-acento-300 bg-clip-text text-transparent">{textos.lema[1]}</span>
           </h2>
-          <p className="mt-5 text-base text-marino-200">Cuotas, clases, torneos, gastos y sueldos, con los mismos cálculos de siempre.</p>
+          <p className="mt-5 text-base text-marino-200">{textos.bajada}</p>
           <ul className="mt-8 grid grid-cols-2 gap-3 text-sm text-marino-200">
-            {[
-              ['payments', 'Cuotas al día'],
-              ['trophy', 'Torneos e inscripciones'],
-              ['request_quote', 'Cobros por WhatsApp'],
-              ['monitoring', 'Resumen anual'],
-            ].map(([icono, texto]) => (
+            {textos.puntos.map(([icono, texto]) => (
               <li key={texto} className="flex items-center gap-2.5 rounded-xl bg-white/5 px-3 py-2.5 ring-1 ring-white/10 backdrop-blur-sm">
                 <span aria-hidden className="material-symbols-outlined text-lg! text-acento">
                   {icono}
@@ -57,7 +79,7 @@ export function PantallaAcceso({ titulo, descripcion, children }: PantallaAcceso
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-marino-300">© {ANIO_ACTUAL} TMR · Gestión del club</p>
+        <p className="relative text-xs text-marino-300">© {ANIO_ACTUAL} TMR · {textos.leyenda}</p>
       </aside>
 
       <main className="relative flex flex-1 flex-col items-center justify-center bg-gray-50 px-6 py-12 sm:px-12 lg:bg-white">
@@ -66,9 +88,9 @@ export function PantallaAcceso({ titulo, descripcion, children }: PantallaAcceso
         </div>
         <div className="w-full max-w-sm animate-entrada">
           <div className="mb-10 flex justify-center lg:hidden">
-            <Marca tamanio="grande" />
+            <Marca tamanio="grande" leyenda={textos.leyenda} />
           </div>
-          <p className="text-xs font-semibold tracking-[0.18em] text-brand uppercase">Gestión del club</p>
+          <p className="text-xs font-semibold tracking-[0.18em] text-brand uppercase">{textos.leyenda}</p>
           <h1 className="mt-1 font-display text-4xl font-bold tracking-wide text-marino-900 uppercase">{titulo}</h1>
           <p className="mt-2 mb-8 text-sm text-gray-500">{descripcion}</p>
           {children}

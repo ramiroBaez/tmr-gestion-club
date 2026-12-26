@@ -17,6 +17,7 @@ import {
 } from '../lib/pagosCuota.js';
 import { TIPOS_CUOTA, VALORES_TIPO_CUOTA } from '../constants/tipoCuota.constants.js';
 import { calcularDeudasPorAlumno } from '../lib/deudasAlumno.js';
+import { borrarCuentasSinAlumnos } from '../lib/portal.js';
 import { obtenerDetalleAlumno } from '../lib/detalleAlumno.js';
 
 // Recurso de referencia: el resto de las entidades siguen este mismo patrón
@@ -216,6 +217,7 @@ alumnosRouter.delete('/:id', async (req, res) => {
   await prisma.$transaction([
     prisma.pagoCuota.deleteMany({ where: { alumnoId: id } }),
     prisma.alumno.delete({ where: { id } }),
+    borrarCuentasSinAlumnos(), // cuentas del portal que solo veían a este alumno
   ]);
   anotarAuditoria(res, {
     registroId: id,

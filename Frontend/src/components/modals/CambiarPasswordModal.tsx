@@ -3,7 +3,6 @@ import { useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { LARGO_MINIMO_PASSWORD, REQUISITOS_PASSWORD } from '../../constants/password.constants'
 import { ErrorApi } from '../../hooks/apiCliente'
-import { useAuth } from '../../hooks/useAuth'
 import { crearCambiarPasswordSchema, type CambiarPasswordInput } from '../../types/schemas/cambiarPassword.schema'
 import { Boton } from '../elements/Boton'
 import { CampoTexto } from '../elements/CampoTexto'
@@ -13,14 +12,15 @@ import { ModalBase } from './ModalBase'
 interface CambiarPasswordModalProps {
   abierto: boolean
   alCerrar: () => void
+  nombreUsuario?: string // la contraseña no lo puede contener; el portal de alumnos no usa nombres de usuario
+  identificador: string // con qué ingresa: para los gestores de contraseñas
+  alCambiar: (passwordActual: string, passwordNueva: string) => Promise<void>
 }
 
 const VALORES_VACIOS: CambiarPasswordInput = { passwordActual: '', passwordNueva: '', repetirPassword: '' }
 
 // Cambiar mi contraseña: cada persona pone la suya y solo ella la sabe.
-export function CambiarPasswordModal({ abierto, alCerrar }: CambiarPasswordModalProps) {
-  const { usuario, cambiarPassword } = useAuth()
-  const nombreUsuario = usuario?.nombreUsuario ?? ''
+export function CambiarPasswordModal({ abierto, alCerrar, nombreUsuario = '', identificador, alCambiar }: CambiarPasswordModalProps) {
   const schema = useMemo(() => crearCambiarPasswordSchema(nombreUsuario), [nombreUsuario])
   const [verPasswords, setVerPasswords] = useState(false)
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null)
@@ -37,10 +37,9 @@ export function CambiarPasswordModal({ abierto, alCerrar }: CambiarPasswordModal
 
   const requisitos = [
     { texto: REQUISITOS_PASSWORD.LARGO, cumplido: nueva.length >= LARGO_MINIMO_PASSWORD },
-    {
-      texto: REQUISITOS_PASSWORD.SIN_USUARIO,
-      cumplido: nueva.length > 0 && !nueva.toLowerCase().includes(nombreUsuario.toLowerCase()),
-    },
+    ...(nombreUsuario
+      ? [{ texto: REQUISITOS_PASSWORD.SIN_USUARIO, cumplido: nueva.length > 0 && !nueva.toLowerCase().includes(nombreUsuario.toLowerCase()) }]
+      : []),
     { texto: REQUISITOS_PASSWORD.DISTINTA, cumplido: nueva.length > 0 && nueva !== actual },
     { texto: REQUISITOS_PASSWORD.COINCIDEN, cumplido: repetir.length > 0 && repetir === nueva },
   ]
@@ -56,7 +55,7 @@ export function CambiarPasswordModal({ abierto, alCerrar }: CambiarPasswordModal
   async function alEnviar(datos: CambiarPasswordInput) {
     setErrorEnvio(null)
     try {
-      await cambiarPassword(datos.passwordActual, datos.passwordNueva)
+      await alCambiar(datos.passwordActual, datos.passwordNueva)
       reset(VALORES_VACIOS)
       setListo(true)
     } catch (error) {
@@ -87,7 +86,7 @@ export function CambiarPasswordModal({ abierto, alCerrar }: CambiarPasswordModal
       ) : (
         <form onSubmit={handleSubmit(alEnviar)} noValidate>
           {/* Campo oculto con el usuario: los gestores de contraseñas lo usan para guardar la nueva en la cuenta correcta. */}
-          <input type="text" name="username" autoComplete="username" value={nombreUsuario} readOnly hidden />
+          <input type="text" name="username" autoComplete="username" value={identificador} readOnly hidden />
           <CampoTexto
             id="passwordActual"
             etiqueta="Contraseña actual"

@@ -44,4 +44,36 @@ export class LimiteIntentos {
   }
 }
 
+export const QUINCE_MINUTOS = 15 * 60_000;
+
+// Topes de ingreso. Cuentan los intentos FALLIDOS (los exitosos no):
+// - 5 por cuenta desde una misma IP: frena a quien prueba contraseñas contra una cuenta.
+// - 20 por IP en total: frena a quien prueba muchas cuentas distintas.
+// - 50 por cuenta desde cualquier IP: frena un ataque repartido entre muchas IPs.
+export class LimitesDeIngreso {
+  private readonly porIpYCuenta = new LimiteIntentos(5, QUINCE_MINUTOS);
+  private readonly porIp = new LimiteIntentos(20, QUINCE_MINUTOS);
+  private readonly porCuenta = new LimiteIntentos(50, QUINCE_MINUTOS);
+
+  bloqueadoPor(ip: string, cuenta: string): number {
+    return Math.max(this.porIpYCuenta.bloqueadoPor(`${ip}|${cuenta}`), this.porIp.bloqueadoPor(ip), this.porCuenta.bloqueadoPor(cuenta));
+  }
+
+  registrarFallido(ip: string, cuenta: string): void {
+    this.porIpYCuenta.registrar(`${ip}|${cuenta}`);
+    this.porIp.registrar(ip);
+    this.porCuenta.registrar(cuenta);
+  }
+
+  registrarIngreso(ip: string, cuenta: string): void {
+    this.porIpYCuenta.reiniciar(`${ip}|${cuenta}`);
+  }
+
+  // Contraseña recién restablecida: puede entrar en el acto aunque estuviera bloqueado.
+  desbloquear(ip: string, cuenta: string): void {
+    this.porIpYCuenta.reiniciar(`${ip}|${cuenta}`);
+    this.porCuenta.reiniciar(cuenta);
+  }
+}
+
 export const minutosParaReintentar = (ms: number) => Math.max(1, Math.ceil(ms / 60_000));

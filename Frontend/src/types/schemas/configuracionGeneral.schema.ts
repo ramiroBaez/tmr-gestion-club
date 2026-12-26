@@ -17,3 +17,12 @@ export const configuracionGeneralFormSchema = z.object({
 });
 
 export type ConfiguracionGeneralFormInput = z.infer<typeof configuracionGeneralFormSchema>;
+
+// Datos para transferir (PUT /api/configuracion/transferencia). Vacío = no se muestra.
+export const transferenciaFormSchema = z.object({
+  aliasTransferencia: z.string().trim().regex(/^([A-Za-z0-9.-]{6,20})?$/, 'Entre 6 y 20 letras, números, puntos o guiones'),
+  cbuTransferencia: z.string().trim().regex(/^(\d{22})?$/, 'Son 22 números, sin espacios'),
+  titularTransferencia: z.string().trim().max(100, 'Demasiado largo'),
+});
+
+export type TransferenciaFormInput = z.infer<typeof transferenciaFormSchema>;

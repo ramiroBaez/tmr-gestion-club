@@ -13,6 +13,8 @@ import { torneosRouter } from './torneos.routes.js';
 import { inscripcionesRouter } from './inscripciones.routes.js';
 import { auditoriaRouter } from './auditoria.routes.js';
 import { usuariosRouter } from './usuarios.routes.js';
+import { portalRouter } from './portal.routes.js';
+import { accesosPortalRouter } from './accesosPortal.routes.js';
 
 export const apiRouter = Router();
 
@@ -30,6 +32,9 @@ apiRouter.use('/torneos', torneosRouter);
 apiRouter.use('/inscripciones', inscripcionesRouter);
 apiRouter.use('/auditoria', auditoriaRouter);
 apiRouter.use('/usuarios', usuariosRouter);
+apiRouter.use('/accesos-portal', accesosPortalRouter);
+// Portal de alumnos: cuentas y sesión propias, separadas de las del club.
+apiRouter.use('/portal', portalRouter);
 
 // Cualquier otra ruta bajo /api: 404 en JSON (y no la página HTML por defecto de Express).
 apiRouter.use((_req, res) => {

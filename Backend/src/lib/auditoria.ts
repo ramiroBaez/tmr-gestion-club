@@ -48,6 +48,8 @@ const SECCIONES: Record<string, string> = {
   torneos: 'Torneos',
   inscripciones: 'Inscripciones',
   usuarios: 'Usuarios',
+  portal: 'Portal de alumnos',
+  'accesos-portal': 'Portal de alumnos',
 };
 
 const ACCION_POR_METODO: Record<string, string> = {
@@ -110,6 +112,9 @@ function debeRegistrarse(req: Request, res: Response, ruta: string): boolean {
   if (METODOS_DE_LECTURA.has(req.method)) return false;
   const esLogin = ruta === '/auth/login';
   if (esLogin) return res.statusCode === 200 || res.statusCode === 401; // ingreso correcto o fallido (no los 429)
+  // Portal de alumnos: solo los ingresos fallidos (los correctos llenarían el registro; la ficha muestra el último).
+  if (ruta === '/portal/login') return res.statusCode === 401;
+  if (ruta === '/portal/logout' || ruta === '/portal/invitacion') return false; // no cambian datos
   if (ruta === '/auth/logout') return false; // sin sesión verificada no hay a quién atribuirlo
   return res.statusCode < 400; // solo lo que efectivamente cambió datos
 }
