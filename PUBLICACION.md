@@ -123,7 +123,8 @@ npm run seed:demo      # muestra el servidor de la base y pide confirmación
 Remove-Item Env:DATABASE_URL, Env:ALLOW_DEMO_SEED
 ```
 
-Para reiniciar la demo se repite el paso 4.
+Para reiniciar la demo se repite el paso 4. El código se actualiza solo con cada `git push`, igual que la página del club, pero
+los datos no: cuando se suma algo a `seedDemo.ts` (usuarios, cuentas del portal…) también hay que repetirlo.
 
 ## Cambios posteriores
 

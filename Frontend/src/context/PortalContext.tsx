@@ -1,6 +1,7 @@
 import { createContext, useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { apiFetch } from '../hooks/apiCliente';
+import { useManifiestoPortal } from '../hooks/useInstalarPortal';
 import type { CuentaPortal } from '../types/portal';
 
 export interface PortalContextValor {
@@ -18,6 +19,7 @@ const enviar = <T,>(ruta: string, datos: unknown = {}) => apiFetch<T>(`/api/port
 
 // Sesión del portal de alumnos: aparte de la del club (AuthContext), con otra cookie y otras rutas.
 export function PortalProvider() {
+  useManifiestoPortal();
   const [cuenta, setCuenta] = useState<CuentaPortal | null>(null);
   const [cargando, setCargando] = useState(true);
 

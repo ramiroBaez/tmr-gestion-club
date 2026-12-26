@@ -213,6 +213,10 @@ test('Tope de intentos, y el registro de actividad sin tokens ni contraseñas', 
 test('En la demo no se crean invitaciones ni cuentas', async () => {
   process.env.DEMO_MODE = 'true';
   assert.equal((await admin.post(`/api/accesos-portal/alumnos/${ana}/invitaciones`, { tipo: 'Alumno' })).status, 403);
-  assert.equal((await (await nuevo()).post('/api/portal/activar', { token: 'x' })).status, 403);
+  const anonimo = await nuevo();
+  for (const ruta of ['activar', 'olvide-password', 'restablecer-password', 'cambiar-password']) {
+    assert.equal((await anonimo.post(`/api/portal/${ruta}`, { token: 'x' })).status, 403, ruta);
+  }
+  assert.equal((await anonimo.post('/api/portal/login', { email: 'nadie@example.com', password: 'x' })).status, 401, 'ingresar sí se puede');
   delete process.env.DEMO_MODE;
 });

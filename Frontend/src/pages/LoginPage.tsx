@@ -5,6 +5,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ErrorApi } from '../hooks/apiCliente';
 import { useAuth } from '../hooks/useAuth';
 import { PantallaAcceso } from '../components/layout/PantallaAcceso';
+import { UsuariosDePrueba } from '../components/elements/UsuariosDePrueba';
 import { CargandoPagina } from '../components/elements/CargandoPagina';
 import { MODO_DEMO, USUARIOS_DEMO } from '../constants/demo.constants';
 import { loginSchema, type LoginInput } from '../types/schemas/login.schema';
@@ -150,40 +151,20 @@ export function LoginPage() {
         </button>
       </form>
 
-      {!MODO_DEMO && (
-        <p className="mt-6 text-center text-sm text-gray-500">
-          ¿Sos alumno o familiar?{' '}
-          <Link to="/portal/login" className="font-medium text-brand hover:text-brand-dark hover:underline">
-            Entrá al portal
-          </Link>
-        </p>
-      )}
+      <p className="mt-6 text-center text-sm text-gray-500">
+        ¿Sos alumno o familiar?{' '}
+        <Link to="/portal/login" className="font-medium text-brand hover:text-brand-dark hover:underline">
+          Entrá al portal
+        </Link>
+      </p>
 
-      {MODO_DEMO && (
-        <div className="mt-6 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-600/20">
-          <p className="mb-2 font-semibold">Usuarios de prueba</p>
-          <ul className="space-y-2">
-            {USUARIOS_DEMO.map((demo) => (
-              <li key={demo.nombreUsuario} className="flex items-center justify-between gap-2">
-                <span>
-                  {demo.rol}: <code className="font-semibold">{demo.nombreUsuario}</code> /{' '}
-                  <code className="font-semibold">{demo.password}</code>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setValue('nombreUsuario', demo.nombreUsuario);
-                    setValue('password', demo.password);
-                  }}
-                  className="shrink-0 rounded-md bg-white px-2 py-1 text-xs font-semibold ring-1 ring-amber-600/30 hover:bg-amber-100"
-                >
-                  Usar
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <UsuariosDePrueba
+        usuarios={USUARIOS_DEMO}
+        alUsar={(demo) => {
+          setValue('nombreUsuario', demo.nombreUsuario);
+          setValue('password', demo.password);
+        }}
+      />
     </PantallaAcceso>
   );
 }

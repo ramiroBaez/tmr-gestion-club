@@ -5,6 +5,8 @@
 //  1. Solo corre con ALLOW_DEMO_SEED=true.
 //  2. Se niega si la base tiene algún usuario que no sea de la demo, o datos sin ningún usuario de la demo.
 //  3. Muestra el servidor de la base y pide confirmación antes de escribir.
+import type { Alumno } from '@prisma/client';
+import type { TipoVinculoPortal } from '../constants/tipoVinculoPortal.constants.js';
 import { createInterface } from 'node:readline/promises';
 import bcrypt from 'bcryptjs';
 import { fakerES as faker } from '@faker-js/faker';
@@ -37,13 +39,20 @@ const { CATEGORIAS_DIVISION_ALUMNO, VALORES_CATEGORIA_DIVISION_ALUMNO } = await 
 );
 const { TIPOS_CUOTA } = await import('../constants/tipoCuota.constants.js');
 const { TIPOS_INSCRIPCION_TORNEO } = await import('../constants/tipoInscripcionTorneo.constants.js');
+const { TIPOS_VINCULO_PORTAL } = await import('../constants/tipoVinculoPortal.constants.js');
+const { obtenerDetalleAlumno } = await import('../lib/detalleAlumno.js');
 const { ESTADOS_SUELDO } = await import('../constants/estadoSueldo.constants.js');
 
 // Públicos a propósito: se muestran en el login de la demo (Frontend/src/constants/demo.constants.ts).
 const USUARIOS_DEMO = [
   { nombreUsuario: 'admin-demo', password: 'Demo-TMR-2026', rol: 'ADMIN' },
+  { nombreUsuario: 'jefe-demo', password: 'Jefe-TMR-2026', rol: 'JEFE' },
   { nombreUsuario: 'ayudante-demo', password: 'Ayuda-TMR-2026', rol: 'AYUDANTE' },
 ] as const;
+const CUENTAS_PORTAL_DEMO = {
+  alumno: { email: 'alumno-demo@example.com', password: 'Alumno-TMR-2026' },
+  familia: { email: 'familia-demo@example.com', password: 'Familia-TMR-2026' },
+};
 
 // ---------- Protecciones ----------
 
@@ -118,7 +127,7 @@ const nombreUnico = (apellido?: string) => {
   return nombre;
 };
 
-const alumnos = [];
+const alumnos: Alumno[] = [];
 for (let i = 0; i < 40; i++) {
   const familia = i in FAMILIAS ? apellidosFamilia[FAMILIAS[i]] : undefined;
   const becaPorcentaje = i === 8 ? 0.5 : null;
@@ -288,6 +297,17 @@ for (let i = 0; i < 26; i++) {
   });
 }
 
+// Portal de alumnos: un alumno que debe algo y una familia con dos hijos. El alias no existe.
+await prisma.configuracionGeneral.updateMany({ data: { aliasTransferencia: 'club.tmr.demo', titularTransferencia: 'Club TMR (demo)' } });
+const deudas = await Promise.all(alumnos.map(async (alumno) => ({ alumno, debe: (await obtenerDetalleAlumno(alumno))?.pendientes.length ?? 0 })));
+const alumnoDemo = deudas.slice(11, 34).sort((a, b) => b.debe - a.debe)[0].alumno;
+const crearCuentaPortal = async (cuenta: { email: string; password: string }, nombre: string, tipo: TipoVinculoPortal, hijos: typeof alumnos) =>
+  prisma.cuentaPortal.create({
+    data: { nombre, email: cuenta.email, passwordHash: await bcrypt.hash(cuenta.password, 12), vinculos: { create: hijos.map(({ id }) => ({ alumnoId: id, tipo })) } },
+  });
+await crearCuentaPortal(CUENTAS_PORTAL_DEMO.alumno, alumnoDemo.nombreCompleto, TIPOS_VINCULO_PORTAL.ALUMNO, [alumnoDemo]);
+await crearCuentaPortal(CUENTAS_PORTAL_DEMO.familia, 'Familia Benítez', TIPOS_VINCULO_PORTAL.TUTOR, [alumnos[5], alumnos[6]]);
+
 // Actividad: algunos registros para que la página no aparezca vacía.
 const usuarios = await prisma.usuario.findMany();
 const de = (nombre: string) => usuarios.find((u) => u.nombreUsuario === nombre)!;
@@ -322,4 +342,5 @@ const [a, p, t, ins] = await Promise.all([
 ]);
 console.log(`Listo: ${a} alumnos, ${p} cuotas pagadas, ${t} torneos, ${ins} inscripciones.`);
 console.log(`Usuarios de prueba: ${USUARIOS_DEMO.map((u) => `${u.nombreUsuario} / ${u.password}`).join('  ·  ')}`);
+console.log(`Portal de alumnos: ${Object.values(CUENTAS_PORTAL_DEMO).map((c) => `${c.email} / ${c.password}`).join('  ·  ')}`);
 await prisma.$disconnect();

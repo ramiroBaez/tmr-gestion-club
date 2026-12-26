@@ -6,7 +6,9 @@ import { Boton } from '../../components/elements/Boton'
 import { CampoTexto } from '../../components/elements/CampoTexto'
 import { CargandoPagina } from '../../components/elements/CargandoPagina'
 import { MensajeError } from '../../components/elements/EstadoCarga'
+import { UsuariosDePrueba } from '../../components/elements/UsuariosDePrueba'
 import { PantallaAcceso } from '../../components/layout/PantallaAcceso'
+import { CUENTAS_PORTAL_DEMO, MODO_DEMO } from '../../constants/demo.constants'
 import { ErrorApi } from '../../hooks/apiCliente'
 import { usePortal } from '../../hooks/usePortal'
 import { portalLoginSchema, type PortalLoginInput } from '../../types/schemas/portal.schema'
@@ -17,6 +19,7 @@ export function PortalLoginPage() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<PortalLoginInput>({ resolver: zodResolver(portalLoginSchema), defaultValues: { email: '', password: '' } })
 
@@ -37,15 +40,24 @@ export function PortalLoginPage() {
       <form onSubmit={handleSubmit(alEnviar)} noValidate>
         <CampoTexto id="email" etiqueta="Email" type="email" autoComplete="username" error={errors.email?.message} {...register('email')} />
         <CampoTexto id="password" etiqueta="Contraseña" type="password" autoComplete="current-password" error={errors.password?.message} {...register('password')} />
-        <Link to="/portal/olvide-password" className="-mt-2 mb-4 inline-flex min-h-9 items-center text-sm font-medium text-brand hover:text-brand-dark hover:underline">
-          Olvidé mi contraseña
-        </Link>
+        {!MODO_DEMO && (
+          <Link to="/portal/olvide-password" className="-mt-2 mb-4 inline-flex min-h-9 items-center text-sm font-medium text-brand hover:text-brand-dark hover:underline">
+            Olvidé mi contraseña
+          </Link>
+        )}
         {errorEnvio && <MensajeError mensaje={errorEnvio} />}
         <Boton type="submit" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? 'Ingresando…' : 'Ingresar'}
         </Boton>
       </form>
       <p className="mt-6 text-sm text-pretty text-gray-500">¿Todavía no tenés cuenta? Pedile la invitación al club: te llega un enlace para crearla.</p>
+      <UsuariosDePrueba
+        usuarios={CUENTAS_PORTAL_DEMO}
+        alUsar={(demo) => {
+          setValue('email', demo.nombreUsuario)
+          setValue('password', demo.password)
+        }}
+      />
     </PantallaAcceso>
   )
 }

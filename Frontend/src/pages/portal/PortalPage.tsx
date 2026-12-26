@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
+import { InstalarPortal } from '../../components/cards/InstalarPortal'
 import { MesaDelAnio } from '../../components/cards/MesaDelAnio'
 import { TarjetaResumen } from '../../components/cards/TarjetaResumen'
+import { AvisoDemo } from '../../components/elements/AvisoDemo'
 import { BotonCopiar } from '../../components/elements/BotonCopiar'
 import { CargandoPagina } from '../../components/elements/CargandoPagina'
 import { Cargando, EstadoVacio, MensajeError } from '../../components/elements/EstadoCarga'
@@ -9,6 +11,7 @@ import { EtiquetaEstado } from '../../components/elements/EtiquetaEstado'
 import { CLASE_CAMPO_FILTRO } from '../../components/elements/Filtro'
 import { Marca } from '../../components/layout/Marca'
 import { CambiarPasswordModal } from '../../components/modals/CambiarPasswordModal'
+import { MODO_DEMO } from '../../constants/demo.constants'
 import { FORMATO_PESOS, formatearFecha } from '../../constants/formato.constants'
 import { TIPOS_VINCULO_PORTAL } from '../../constants/tipoVinculoPortal.constants'
 import { useConsulta } from '../../hooks/useConsulta'
@@ -36,16 +39,19 @@ function MiCuenta({ cuenta }: { cuenta: CuentaPortal }) {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <AvisoDemo />
       <header className="bg-marino-900">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
           <Marca claro leyenda="Portal de alumnos" />
           <div className="flex items-center">
-            <button type="button" className={claseAccion} onClick={() => setCambiandoPassword(true)}>
-              <span aria-hidden className="material-symbols-outlined">
-                key
-              </span>
-              <span className="sr-only sm:not-sr-only">Cambiar contraseña</span>
-            </button>
+            {!MODO_DEMO && (
+              <button type="button" className={claseAccion} onClick={() => setCambiandoPassword(true)}>
+                <span aria-hidden className="material-symbols-outlined">
+                  key
+                </span>
+                <span className="sr-only sm:not-sr-only">Cambiar contraseña</span>
+              </button>
+            )}
             <button type="button" className={claseAccion} onClick={() => void cerrarSesion()}>
               <span aria-hidden className="material-symbols-outlined">
                 logout
@@ -77,6 +83,7 @@ function MiCuenta({ cuenta }: { cuenta: CuentaPortal }) {
         )}
         {/* La key reinicia el año elegido al pasar de un hijo a otro. */}
         {alumno && <DatosDelAlumno key={alumno.id} alumno={alumno} />}
+        <InstalarPortal enPie />
       </main>
 
       <CambiarPasswordModal abierto={cambiandoPassword} alCerrar={() => setCambiandoPassword(false)} identificador={cuenta.email} alCambiar={cambiarPassword} />
@@ -136,6 +143,8 @@ function DatosDelAlumno({ alumno }: { alumno: CuentaPortal['alumnos'][number] })
           {alDia && !transferencia && <p className="px-5 py-6 text-sm text-gray-500 sm:px-6">Cuando haya algo para pagar, lo vas a ver acá.</p>}
         </div>
       </section>
+
+      <InstalarPortal />
 
       <section aria-labelledby="tituloAnio" className="mb-10">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">

@@ -10,7 +10,9 @@ A web app to run a table tennis club: students, monthly fees, drop-in classes, e
 |---|---|
 | Link | https://tmr-demo-club.vercel.app |
 | Admin | `admin-demo` / `Demo-TMR-2026` |
+| Manager | `jefe-demo` / `Jefe-TMR-2026` |
 | Assistant | `ayudante-demo` / `Ayuda-TMR-2026` |
+| Student portal (`/portal`) | `alumno-demo@example.com` / `Alumno-TMR-2026` |
 
 > All demo data is **fictitious**: names are generated with Faker and phone numbers do not exist. The backend runs on a free tier, so the first sign-in may take about a minute.
 

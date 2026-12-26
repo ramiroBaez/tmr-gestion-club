@@ -17,10 +17,11 @@ const NOMBRE_TIPO: Record<TipoVinculoPortal, string> = { Alumno: 'Alumno', Tutor
 
 interface AccesosPortalProps {
   alumno: { id: string; nombreCompleto: string; telefono: string | null }
+  soloLectura?: boolean // la demo: se ve quién entra, pero no se invita ni se quita
 }
 
 // Ficha del alumno: quién entra al portal por él, e invitaciones (Admin y Jefe).
-export function AccesosPortal({ alumno }: AccesosPortalProps) {
+export function AccesosPortal({ alumno, soloLectura = false }: AccesosPortalProps) {
   const { datos, error, invitar, quitarAcceso, anularInvitacion } = useAccesosPortal(alumno.id)
   const { avisar, confirmar } = useAvisos()
   const [nueva, setNueva] = useState<InvitacionCreada | null>(null)
@@ -79,7 +80,9 @@ export function AccesosPortal({ alumno }: AccesosPortalProps) {
                     {a.ultimoIngreso && `. Último ingreso: ${new Date(a.ultimoIngreso).toLocaleDateString('es-AR')}`}
                   </p>
                 </div>
-                <BotonIcono icono="person_off" etiqueta={`Quitar el acceso a ${a.nombre}`} variante="peligro" onClick={() => confirmarQuitar(a.id, a.nombre)} />
+                {!soloLectura && (
+                  <BotonIcono icono="person_off" etiqueta={`Quitar el acceso a ${a.nombre}`} variante="peligro" onClick={() => confirmarQuitar(a.id, a.nombre)} />
+                )}
               </li>
             ))}
             {datos.invitaciones.map((i) => (
@@ -108,7 +111,8 @@ export function AccesosPortal({ alumno }: AccesosPortalProps) {
             ))}
           </ul>
         )}
-        <div className="flex flex-wrap gap-2">
+        {soloLectura && <p className="text-sm text-gray-500">En la demo no se pueden crear invitaciones.</p>}
+        <div className={`flex flex-wrap gap-2 ${soloLectura ? 'hidden' : ''}`}>
           {!tieneCuentaPropia && (
             <Boton icono="person_add" disabled={ocupado || !datos} onClick={() => hacer(async () => setNueva(await invitar(TIPOS_VINCULO_PORTAL.ALUMNO)))}>
               Invitar al alumno

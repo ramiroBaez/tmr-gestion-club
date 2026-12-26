@@ -220,7 +220,7 @@ export function DetalleAlumnoPage() {
         </section>
       </div>
 
-      {!MODO_DEMO && <AccesosPortal alumno={alumno} />}
+      <AccesosPortal alumno={alumno} soloLectura={MODO_DEMO} />
 
       <AlumnoModal
         abierto={editando}

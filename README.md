@@ -10,7 +10,9 @@ Sistema web para administrar un club de tenis de mesa: alumnos, cuotas, clases s
 |---|---|
 | Link | https://tmr-demo-club.vercel.app |
 | Administrador | `admin-demo` / `Demo-TMR-2026` |
+| Jefe | `jefe-demo` / `Jefe-TMR-2026` |
 | Ayudante | `ayudante-demo` / `Ayuda-TMR-2026` |
+| Portal de alumnos (`/portal`) | `alumno-demo@example.com` / `Alumno-TMR-2026` |
 
 > Todos los datos de la demo son **ficticios**: los nombres se generan con Faker y los teléfonos no existen. El backend usa un plan gratuito, así que el primer ingreso puede tardar alrededor de un minuto.
 

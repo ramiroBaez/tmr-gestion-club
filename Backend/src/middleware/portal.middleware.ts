@@ -28,10 +28,13 @@ export async function requiereCuentaPortal(req: Request, res: Response, next: Ne
   next();
 }
 
-// La demo es pública: no se crean cuentas con datos de personas reales.
+// La demo es pública: se entra con las cuentas ficticias, pero no se crean cuentas (datos de personas reales) ni
+// se cambian contraseñas compartidas.
+const PERMITIDO_EN_DEMO = new Set(['/login', '/logout']);
+
 export function sinPortalEnDemo(req: Request, res: Response, next: NextFunction) {
-  if (req.method !== 'GET' && esDemo()) {
-    res.status(403).json({ error: 'El portal de alumnos no está disponible en la demo' });
+  if (req.method !== 'GET' && !PERMITIDO_EN_DEMO.has(req.path) && esDemo()) {
+    res.status(403).json({ error: 'En la demo no se pueden crear ni modificar cuentas del portal' });
     return;
   }
   next();
