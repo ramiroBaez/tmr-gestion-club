@@ -62,6 +62,7 @@ test('Cambiar rol rige en el acto; contraseña nueva y baja cierran las sesiones
 test('Nunca queda el sistema sin Admin activo, y nadie se da de baja ni se pisa la contraseña a sí mismo', async () => {
   const yo = (await admin.get('/api/auth/me')).body.id;
   assert.equal((await admin.put(`/api/usuarios/${yo}`, { rol: 'AYUDANTE' })).status, 409);
+  assert.equal((await admin.put(`/api/usuarios/${yo}`, { rol: 'JEFE' })).status, 409, 'el Jefe no cuenta como Admin');
   assert.equal((await admin.put(`/api/usuarios/${yo}`, { activo: false })).status, 409);
   assert.equal((await admin.put(`/api/usuarios/${yo}`, { password: PASSWORD })).status, 400);
   assert.equal((await admin.get('/api/auth/me')).body.rol, 'ADMIN');

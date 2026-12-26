@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Alumno, ClaseSuelta } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { requiereAutenticacion, requiereRol } from '../middleware/auth.middleware.js';
+import { ROLES_GESTION } from '../constants/rolUsuario.constants.js';
 import { anotarAuditoria } from '../lib/auditoria.js';
 
 const fechaCorta = (fecha: Date) => fecha.toISOString().slice(0, 10).split('-').reverse().join('/');
@@ -152,7 +153,7 @@ clasesRouter.put('/:id', async (req, res) => {
 });
 
 // Decisión del usuario (2026-10-15): solo el Admin borra (el Ayudante carga, edita y registra pagos).
-clasesRouter.delete('/:id', requiereRol('ADMIN'), async (req, res) => {
+clasesRouter.delete('/:id', requiereRol(...ROLES_GESTION), async (req, res) => {
   const existente = await prisma.claseSuelta.findUnique({ where: { id: String(req.params.id) }, include: incluirAlumno });
   if (!existente) {
     res.status(404).json({ error: 'Clase no encontrada' });

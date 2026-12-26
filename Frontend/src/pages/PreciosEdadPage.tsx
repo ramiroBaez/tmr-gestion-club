@@ -7,7 +7,7 @@ import { PageHeader } from '../components/elements/PageHeader'
 import { Tabla, type ColumnaTabla } from '../components/elements/Tabla'
 import { PrecioPorEdadModal } from '../components/modals/PrecioPorEdadModal'
 import { FORMATO_PESOS } from '../constants/formato.constants'
-import { ROLES_USUARIO } from '../constants/rolUsuario.constants'
+import { esRolDeGestion } from '../constants/rolUsuario.constants'
 import { TIPOS_INSCRIPCION_TORNEO } from '../constants/tipoInscripcionTorneo.constants'
 import { ErrorApi } from '../hooks/apiCliente'
 import { useAuth } from '../hooks/useAuth'
@@ -22,7 +22,7 @@ import { Cargando, MensajeError } from '../components/elements/EstadoCarga'
 // Hoja "Precios por edad": precio por categoría de edad de cada torneo "Por edad" + lista editable.
 export function PreciosEdadPage() {
   const { usuario } = useAuth()
-  const esAdmin = usuario?.rol === ROLES_USUARIO.ADMIN
+  const esGestion = esRolDeGestion(usuario?.rol)
   const { precios, cargando, error, crearPrecio, actualizarPrecio, eliminarPrecio } = usePreciosEdad()
   const { torneos } = useTorneos()
   const { categorias, guardarCategorias } = useCategoriasEdad()
@@ -87,7 +87,7 @@ export function PreciosEdadPage() {
       alineacion: 'derecha',
     },
   ]
-  if (esAdmin) {
+  if (esGestion) {
     columnas.push({
       id: 'acciones',
       encabezado: '',
@@ -117,7 +117,7 @@ export function PreciosEdadPage() {
           titulo="Precios por edad"
           descripcion="Para torneos 'Por edad': el precio de cada categoría y, si corresponde, el total por anotarse en 2."
         />
-        {esAdmin && <Boton icono="add" onClick={() => abrir(null)}>Nuevo precio</Boton>}
+        {esGestion && <Boton icono="add" onClick={() => abrir(null)}>Nuevo precio</Boton>}
       </div>
 
       <div className="mb-4">
@@ -166,7 +166,7 @@ export function PreciosEdadPage() {
           valores={categorias}
           alCambiar={(valores) => ejecutar(() => guardarCategorias(valores), 'No se pudieron guardar las categorías')}
           textoNueva="Nueva categoría de edad"
-          soloLectura={!esAdmin}
+          soloLectura={!esGestion}
         />
       </section>
 

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { requiereAutenticacion, requiereRol } from '../middleware/auth.middleware.js';
+import { ROLES_GESTION } from '../constants/rolUsuario.constants.js';
 import { anotarAuditoria } from '../lib/auditoria.js';
 import { FORMATO_PESOS } from '../constants/formato.constants.js';
 import { VALORES_MES } from '../constants/mes.constants.js';
@@ -18,8 +19,8 @@ const gastoInputSchema = z.object({
   monto: z.number().nonnegative(),
 });
 
-// Cuotas/Gastos son ADMIN-only incluso para lectura (ver permisos por rol en el README).
-gastosRouter.use(requiereAutenticacion, requiereRol('ADMIN'));
+// Cuotas/Gastos son solo de Admin y Jefe, incluso para lectura (ver permisos por rol en el README).
+gastosRouter.use(requiereAutenticacion, requiereRol(...ROLES_GESTION));
 
 gastosRouter.get('/', async (_req, res) => {
   const gastos = await prisma.gasto.findMany({ orderBy: { fecha: 'desc' } });

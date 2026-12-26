@@ -20,7 +20,7 @@ import { useTorneos } from '../hooks/useTorneos'
 import type { InscripcionConRelaciones } from '../types/inscripcion'
 import type { InscripcionFormInput } from '../types/schemas/inscripcion.schema'
 import { Cargando, MensajeError } from '../components/elements/EstadoCarga'
-import { ROLES_USUARIO } from '../constants/rolUsuario.constants'
+import { esRolDeGestion } from '../constants/rolUsuario.constants'
 import { useAuth } from '../hooks/useAuth'
 
 const pesos = (valor: number) => FORMATO_PESOS.format(valor)
@@ -36,7 +36,7 @@ export function InscripcionesPage() {
   const { inscripciones, cargando, error, crearInscripcion, actualizarInscripcion, eliminarInscripcion } = useInscripciones()
   const { usuario } = useAuth()
   // Decisión del usuario (2026-10-15): solo el Admin borra.
-  const esAdmin = usuario?.rol === ROLES_USUARIO.ADMIN
+  const esGestion = esRolDeGestion(usuario?.rol)
   const { torneos } = useTorneos()
   const { alumnos } = useAlumnos()
   const { categorias } = useCategoriasEdad()
@@ -154,7 +154,7 @@ export function InscripcionesPage() {
         <div className="flex items-center justify-end gap-1">
           {i.saldo > 0 && <WhatsAppDeuda inscripcion={i} />}
           <BotonIcono icono="edit" etiqueta="Editar" onClick={() => abrir(i)} />
-          {esAdmin && <BotonIcono icono="delete" etiqueta="Eliminar" variante="peligro" onClick={() => confirmarEliminar(i)} />}
+          {esGestion && <BotonIcono icono="delete" etiqueta="Eliminar" variante="peligro" onClick={() => confirmarEliminar(i)} />}
         </div>
       ),
     },

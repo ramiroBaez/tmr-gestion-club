@@ -10,7 +10,7 @@ import { Tabla, type ColumnaTabla } from '../components/elements/Tabla'
 import { UsuarioModal } from '../components/modals/UsuarioModal'
 import { MODO_DEMO } from '../constants/demo.constants'
 import { PERMISOS_POR_ROL } from '../constants/permisosRol.constants'
-import { NOMBRES_ROL, ROLES_USUARIO, VALORES_ROL_USUARIO, type RolUsuario } from '../constants/rolUsuario.constants'
+import { NOMBRES_ROL, VALORES_ROL_USUARIO, type RolUsuario } from '../constants/rolUsuario.constants'
 import { ErrorApi } from '../hooks/apiCliente'
 import { useAuth } from '../hooks/useAuth'
 import { useAvisos } from '../hooks/useAvisos'
@@ -20,16 +20,19 @@ import type { Usuario } from '../types/usuario'
 
 type Pestania = 'USUARIOS' | 'ROLES'
 
+const ESTILO_ROL: Record<RolUsuario, { clase: string; icono: string }> = {
+  ADMIN: { clase: 'bg-marino-800 text-white', icono: 'shield_person' },
+  JEFE: { clase: 'bg-marino-200 text-marino-900', icono: 'supervisor_account' },
+  AYUDANTE: { clase: 'bg-acento-300/50 text-marino-800', icono: 'person' },
+}
+
 function EtiquetaRol({ rol }: { rol: RolUsuario }) {
-  const esAdmin = rol === ROLES_USUARIO.ADMIN
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${
-        esAdmin ? 'bg-marino-800 text-white' : 'bg-acento-300/50 text-marino-800'
-      }`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${ESTILO_ROL[rol].clase}`}
     >
       <span aria-hidden className="material-symbols-outlined text-sm!">
-        {esAdmin ? 'shield_person' : 'person'}
+        {ESTILO_ROL[rol].icono}
       </span>
       {NOMBRES_ROL[rol]}
     </span>
@@ -40,7 +43,7 @@ function EtiquetaRol({ rol }: { rol: RolUsuario }) {
 function TablaPermisos() {
   return (
     <div className="scroll-fino overflow-x-auto rounded-2xl bg-white shadow-tarjeta ring-1 ring-gray-200">
-      <table className="w-full min-w-xl text-left text-sm">
+      <table className="w-full min-w-3xl text-left text-sm">
         <thead className="border-b border-gray-200 bg-gray-50">
           <tr>
             <th className="px-4 py-3 font-semibold text-gray-600">Sección</th>

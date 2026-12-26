@@ -15,6 +15,7 @@ const { prisma } = await import('../lib/prisma.js');
 const bcrypt = (await import('bcryptjs')).default;
 // Mismos requisitos que el cambio de contraseña desde la página.
 const { problemaConPassword } = await import('../constants/password.constants.js');
+const { VALORES_ROL_USUARIO } = await import('../constants/rolUsuario.constants.js');
 const { conflictoDeDatos, emailSchema } = await import('../lib/usuarios.js');
 
 function leerArgumento(nombre: string): string | undefined {
@@ -31,7 +32,7 @@ function salirConError(mensaje: string): never {
 const nombreUsuario = leerArgumento('usuario')?.trim();
 if (!nombreUsuario) {
   salirConError(
-    'Uso: npm run crear-usuario -- --usuario <nombre> --password <clave> --rol <ADMIN|AYUDANTE> [--email <email>]\n' +
+    'Uso: npm run crear-usuario -- --usuario <nombre> --password <clave> --rol <ADMIN|JEFE|AYUDANTE> [--email <email>]\n' +
       '     npm run crear-usuario -- --usuario <nombre> --desactivar | --activar',
   );
 }
@@ -52,10 +53,11 @@ if (tieneOpcion('desactivar') || tieneOpcion('activar')) {
 
 // --password o, para que no quede en el historial de la terminal, la variable TMR_PASSWORD.
 const password = leerArgumento('password') ?? process.env.TMR_PASSWORD;
-const rol = leerArgumento('rol');
+const rolEscrito = leerArgumento('rol');
+const rol = VALORES_ROL_USUARIO.find((valor) => valor === rolEscrito);
 
-if (!password || (rol !== 'ADMIN' && rol !== 'AYUDANTE')) {
-  salirConError('Uso: npm run crear-usuario -- --usuario <nombre> --password <clave> --rol <ADMIN|AYUDANTE> [--email <email>]');
+if (!password || !rol) {
+  salirConError('Uso: npm run crear-usuario -- --usuario <nombre> --password <clave> --rol <ADMIN|JEFE|AYUDANTE> [--email <email>]');
 }
 const problema = problemaConPassword(password, nombreUsuario);
 if (problema) salirConError(problema);

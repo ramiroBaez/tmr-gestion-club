@@ -6,7 +6,7 @@ import { PageHeader } from '../components/elements/PageHeader'
 import { TablaDeudores } from '../components/elements/TablaDeudores'
 import { FORMATO_PESOS } from '../constants/formato.constants'
 import { VALORES_MES, type Mes } from '../constants/mes.constants'
-import { ROLES_USUARIO } from '../constants/rolUsuario.constants'
+import { esRolDeGestion } from '../constants/rolUsuario.constants'
 import { useAuth } from '../hooks/useAuth'
 import { useConsulta } from '../hooks/useConsulta'
 import type { PanelDelMes, RespuestaCobrar } from '../types/panel'
@@ -14,7 +14,7 @@ import { Cargando, MensajeError } from '../components/elements/EstadoCarga'
 
 const pesos = (valor: number) => FORMATO_PESOS.format(valor)
 
-function PanelAdmin({ mes }: { mes: Mes }) {
+function PanelGestion({ mes }: { mes: Mes }) {
   const { datos: panel, cargando, error } = useConsulta<PanelDelMes>(
     `/api/resumenes/panel?mes=${mes}`,
     'No se pudo cargar el panel',
@@ -143,14 +143,14 @@ function PanelAyudante({ mes }: { mes: Mes }) {
 export function PanelPage() {
   const { usuario } = useAuth()
   const [mes, setMes] = useState<Mes>(VALORES_MES[new Date().getMonth()])
-  const esAdmin = usuario?.rol === ROLES_USUARIO.ADMIN
+  const esGestion = esRolDeGestion(usuario?.rol)
 
   return (
     <>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <PageHeader
           titulo="Panel del mes"
-          descripcion={esAdmin ? 'Ingresos, egresos, ganancia y quién te debe en el mes elegido.' : 'Quién debe en el mes elegido.'}
+          descripcion={esGestion ? 'Ingresos, egresos, ganancia y quién te debe en el mes elegido.' : 'Quién debe en el mes elegido.'}
         />
         <Filtro etiqueta="Mes" id="mesPanel">
           <select
@@ -167,7 +167,7 @@ export function PanelPage() {
           </select>
         </Filtro>
       </div>
-      {esAdmin ? <PanelAdmin mes={mes} /> : <PanelAyudante mes={mes} />}
+      {esGestion ? <PanelGestion mes={mes} /> : <PanelAyudante mes={mes} />}
     </>
   )
 }

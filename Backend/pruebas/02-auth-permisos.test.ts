@@ -90,7 +90,16 @@ test('Admin: acceso a todo', async () => {
   }
 });
 
-test('Ayudante: ve a los alumnos sin la cuota ni la deuda; el Admin las ve', async () => {
+test('Jefe: lo mismo que el Admin, salvo usuarios y roles', async () => {
+  const jefe = await Cliente.como('jefe');
+  for (const [metodo, ruta] of RUTAS) {
+    const { status } = await llamar(jefe, metodo, ruta);
+    if (ruta.startsWith('/api/usuarios')) assert.equal(status, 403, `${metodo} ${ruta} debería estar prohibido`);
+    else assert.ok(![401, 403].includes(status), `${metodo} ${ruta} → ${status}`);
+  }
+});
+
+test('Ayudante: ve a los alumnos sin la cuota ni la deuda; el Admin y el Jefe las ven', async () => {
   const admin = await Cliente.como('admin');
   const ayudante = await Cliente.como('ayudante');
   const creado = await admin.post('/api/alumnos', {
@@ -112,6 +121,8 @@ test('Ayudante: ve a los alumnos sin la cuota ni la deuda; el Admin las ve', asy
     for (const campo of camposPrivados) assert.equal(alumno[campo], undefined, `el Ayudante no recibe ${campo}`);
   }
 
-  const delAdmin = (await admin.get(`/api/alumnos/${creado.body.id}`)).body;
-  for (const campo of camposPrivados) assert.equal(typeof delAdmin[campo], 'number', `el Admin recibe ${campo}`);
+  for (const rol of ['admin', 'jefe'] as const) {
+    const alumno = (await (await Cliente.como(rol)).get(`/api/alumnos/${creado.body.id}`)).body;
+    for (const campo of camposPrivados) assert.equal(typeof alumno[campo], 'number', `${rol} recibe ${campo}`);
+  }
 });

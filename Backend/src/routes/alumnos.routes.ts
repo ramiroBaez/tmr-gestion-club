@@ -3,6 +3,7 @@ import type { Alumno, RolUsuario } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { requiereAutenticacion, requiereRol } from '../middleware/auth.middleware.js';
+import { ROLES_GESTION, esRolDeGestion } from '../constants/rolUsuario.constants.js';
 import { anotarAuditoria } from '../lib/auditoria.js';
 import { VALORES_MES } from '../constants/mes.constants.js';
 import { VALORES_CATEGORIA_DIVISION_ALUMNO } from '../constants/categoriaDivisionAlumno.constants.js';
@@ -92,7 +93,7 @@ alumnosRouter.use(requiereAutenticacion);
 // ni su cuota (la tarifa de la cuota sí la ve y la edita, 2026-11-19). Se quita en la API (no solo en la pantalla) para que no viaje al navegador.
 type AlumnoConDerivados = Awaited<ReturnType<typeof conDerivados>>[number];
 function segunRol(alumno: AlumnoConDerivados, rol: RolUsuario | undefined) {
-  if (rol === 'ADMIN') return alumno;
+  if (esRolDeGestion(rol)) return alumno;
   const {
     cuotaActual: _cuota, debeCuotas: _c, debeClases: _cl, debeTorneos: _t, deudaTotal: _d,
     ...resto
@@ -116,7 +117,7 @@ alumnosRouter.get('/:id', async (req, res) => {
 });
 
 // Ficha del alumno: el año completo y todo lo que adeuda. Solo Admin: el Ayudante no ve la cuota ni la deuda.
-alumnosRouter.get('/:id/detalle', requiereRol('ADMIN'), async (req, res) => {
+alumnosRouter.get('/:id/detalle', requiereRol(...ROLES_GESTION), async (req, res) => {
   const anio = req.query.anio === undefined ? undefined : Number(req.query.anio);
   if (anio !== undefined && !Number.isInteger(anio)) {
     res.status(400).json({ error: 'Año inválido' });

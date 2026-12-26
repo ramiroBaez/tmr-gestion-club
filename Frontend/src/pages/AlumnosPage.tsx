@@ -11,7 +11,7 @@ import { Tabla } from '../components/elements/Tabla'
 import type { ColumnaTabla } from '../components/elements/Tabla'
 import { VALORES_CATEGORIA_DIVISION_ALUMNO } from '../constants/categoriaDivisionAlumno.constants'
 import { FORMATO_PESOS } from '../constants/formato.constants'
-import { ROLES_USUARIO } from '../constants/rolUsuario.constants'
+import { esRolDeGestion } from '../constants/rolUsuario.constants'
 import { ErrorApi } from '../hooks/apiCliente'
 import { useAlumnos } from '../hooks/useAlumnos'
 import { useAuth } from '../hooks/useAuth'
@@ -44,7 +44,7 @@ export function AlumnosPage() {
     (alumno) => filtroActivo === 'TODOS' || alumno.activo === (filtroActivo === 'ACTIVOS'),
   )
 
-  const esAdmin = usuario?.rol === ROLES_USUARIO.ADMIN
+  const esGestion = esRolDeGestion(usuario?.rol)
 
   function abrirNuevo() {
     setAlumnoEnEdicion(null)
@@ -125,7 +125,7 @@ export function AlumnosPage() {
     alineacion: 'derecha',
     celda: (alumno) => (
       <div className="flex justify-end gap-1">
-        {esAdmin && (
+        {esGestion && (
           <BotonIcono
             icono="calendar_month"
             etiqueta={`Ver el año y la deuda de ${alumno.nombreCompleto}`}
@@ -153,7 +153,7 @@ export function AlumnosPage() {
           <Avatar nombre={alumno.nombreCompleto} />
           <div className="min-w-0">
             {/* La ficha muestra cuota y deuda: solo Admin. */}
-            {esAdmin ? (
+            {esGestion ? (
               <Link
                 to={`/alumnos/${alumno.id}`}
                 title="Ver el año y la deuda"
@@ -202,7 +202,7 @@ export function AlumnosPage() {
       ),
       valorOrden: (alumno) => alumno.activo,
     },
-    ...(esAdmin ? [columnaCuotaActual] : []),
+    ...(esGestion ? [columnaCuotaActual] : []),
     {
       id: 'torneos',
       encabezado: 'Torneos',
@@ -214,7 +214,7 @@ export function AlumnosPage() {
       valorOrden: (alumno) => alumno.torneosAnotados,
       alineacion: 'derecha',
     },
-    ...(esAdmin ? [columnaDeuda] : []),
+    ...(esGestion ? [columnaDeuda] : []),
     columnaAcciones, // decisión 2026-10-16: el Ayudante también edita y borra alumnos
   ]
 

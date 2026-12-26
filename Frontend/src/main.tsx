@@ -6,7 +6,7 @@ import { RutaProtegida } from './components/layout/RutaProtegida'
 import { TorneosLayout } from './components/layout/TorneosLayout'
 import { AuthProvider } from './context/AuthContext'
 import { AvisosProvider } from './context/AvisosContext'
-import { ROLES_USUARIO } from './constants/rolUsuario.constants'
+import { ROLES_GESTION, ROLES_USUARIO } from './constants/rolUsuario.constants'
 import './index.css'
 import { AlumnosPage } from './pages/AlumnosPage'
 import { ClasesPage } from './pages/ClasesPage'
@@ -60,7 +60,7 @@ const router = createBrowserRouter([
             ],
           },
           {
-            element: <RutaProtegida rolesPermitidos={[ROLES_USUARIO.ADMIN]} />,
+            element: <RutaProtegida rolesPermitidos={ROLES_GESTION} />,
             children: [
               { path: 'alumnos/:id', element: <DetalleAlumnoPage /> },
               { path: 'resumen-anual', element: <ResumenAnualPage /> },
@@ -69,9 +69,12 @@ const router = createBrowserRouter([
               { path: 'sueldos', element: <SueldosPage /> },
               { path: 'empleados', element: <EmpleadosPage /> },
               { path: 'configuracion', element: <ConfiguracionPage /> },
-              { path: 'usuarios', element: <UsuariosPage /> },
               { path: 'actividad', element: <ActividadPage /> },
             ],
+          },
+          {
+            element: <RutaProtegida rolesPermitidos={[ROLES_USUARIO.ADMIN]} />,
+            children: [{ path: 'usuarios', element: <UsuariosPage /> }],
           },
           { path: '*', element: <NotFoundPage /> },
         ],

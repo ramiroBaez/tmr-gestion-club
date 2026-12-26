@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { requiereAutenticacion, requiereRol } from '../middleware/auth.middleware.js';
+import { ROLES_GESTION } from '../constants/rolUsuario.constants.js';
 import { obtenerConfiguracionGeneral, obtenerMesActual } from '../lib/configuracion.js';
 import {
   calcularDeudoresDelMes,
@@ -46,14 +47,14 @@ resumenesRouter.get('/cobrar', async (req, res) => {
 });
 
 // Hoja "Panel": ingresos, egresos y ganancia → solo Admin.
-resumenesRouter.get('/panel', requiereRol('ADMIN'), async (req, res) => {
+resumenesRouter.get('/panel', requiereRol(...ROLES_GESTION), async (req, res) => {
   const filtros = await leerFiltros(req, res);
   if (!filtros) return;
   res.json(calcularPanelDelMes(await cargarDatosDelAnio(filtros.anio), filtros.mes));
 });
 
 // Hoja "Resumen anual" → solo Admin.
-resumenesRouter.get('/resumen-anual', requiereRol('ADMIN'), async (req, res) => {
+resumenesRouter.get('/resumen-anual', requiereRol(...ROLES_GESTION), async (req, res) => {
   const filtros = await leerFiltros(req, res);
   if (!filtros) return;
   res.json(calcularResumenAnual(await cargarDatosDelAnio(filtros.anio)));

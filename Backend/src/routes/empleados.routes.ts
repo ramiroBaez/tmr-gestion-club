@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { requiereAutenticacion, requiereRol } from '../middleware/auth.middleware.js';
+import { ROLES_GESTION } from '../constants/rolUsuario.constants.js';
 import { anotarAuditoria } from '../lib/auditoria.js';
 import { FORMATO_PESOS } from '../constants/formato.constants.js';
 import { obtenerConfiguracionGeneral } from '../lib/configuracion.js';
@@ -16,8 +17,8 @@ const empleadoInputSchema = z.object({
   activo: z.boolean(),
 });
 
-// Sueldos/Empleados son ADMIN-only incluso para lectura (ver permisos por rol en el README).
-empleadosRouter.use(requiereAutenticacion, requiereRol('ADMIN'));
+// Sueldos/Empleados son solo de Admin y Jefe, incluso para lectura (ver permisos por rol en el README).
+empleadosRouter.use(requiereAutenticacion, requiereRol(...ROLES_GESTION));
 
 empleadosRouter.get('/', async (_req, res) => {
   const empleados = await prisma.empleado.findMany({ orderBy: { nombre: 'asc' } });

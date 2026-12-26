@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { requiereAutenticacion, requiereRol } from '../middleware/auth.middleware.js';
+import { ROLES_GESTION, esRolDeGestion } from '../constants/rolUsuario.constants.js';
 import { ACCIONES_AUDITORIA, anotarAuditoria } from '../lib/auditoria.js';
 import { FORMATO_PESOS } from '../constants/formato.constants.js';
 import {
@@ -121,12 +122,12 @@ const diaArgentina = (fecha: Date) => FORMATO_DIA_ARGENTINA.format(fecha);
 const ultimoMovimientoDe = (cuotaId: string) =>
   prisma.registroAuditoria.findFirst({ where: { registroId: cuotaId }, orderBy: { fecha: 'desc' } });
 
-// El Admin siempre puede; el Ayudante, solo sobre su propio registro de hoy y si es lo último que pasó.
+// El Admin y el Jefe siempre pueden; el Ayudante, solo sobre su propio registro de hoy y si es lo último que pasó.
 function puedeDeshacer(
   ultimo: { accion: string; usuarioId: string | null; fecha: Date } | null,
   usuario: NonNullable<Express.Request['usuario']>,
 ) {
-  if (usuario.rol === 'ADMIN') return true;
+  if (esRolDeGestion(usuario.rol)) return true;
   return (
     !!ultimo &&
     ultimo.accion === ACCIONES_AUDITORIA.REGISTRAR_PAGO &&
@@ -135,7 +136,7 @@ function puedeDeshacer(
   );
 }
 
-// Pagos de cuotas registrados hoy desde Cobrar: el Ayudante ve los suyos; el Admin, los de todos.
+// Pagos de cuotas registrados hoy desde Cobrar: el Ayudante ve los suyos; el Admin y el Jefe, los de todos.
 pagosRouter.get('/cobros/hoy', requiereAutenticacion, async (req, res) => {
   const usuario = req.usuario!;
   const hoy = diaArgentina(new Date());
@@ -144,7 +145,7 @@ pagosRouter.get('/cobros/hoy', requiereAutenticacion, async (req, res) => {
       where: {
         accion: ACCIONES_AUDITORIA.REGISTRAR_PAGO,
         fecha: { gte: new Date(Date.now() - 36 * 60 * 60 * 1000) },
-        ...(usuario.rol === 'ADMIN' ? {} : { usuarioId: usuario.usuarioId }),
+        ...(esRolDeGestion(usuario.rol) ? {} : { usuarioId: usuario.usuarioId }),
       },
       orderBy: { fecha: 'desc' },
     })
@@ -237,8 +238,8 @@ pagosRouter.post('/:id/deshacer-pago', requiereAutenticacion, async (req, res) =
   res.json(aRespuestaCuota(cuota, configuracion));
 });
 
-// Cuotas son ADMIN-only incluso para lectura (ver permisos por rol en el README).
-pagosRouter.use(requiereAutenticacion, requiereRol('ADMIN'));
+// Cuotas son solo de Admin y Jefe, incluso para lectura (ver permisos por rol en el README).
+pagosRouter.use(requiereAutenticacion, requiereRol(...ROLES_GESTION));
 
 pagosRouter.get('/', async (req, res) => {
   const general = await obtenerConfiguracionGeneral();

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Torneo } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { requiereAutenticacion, requiereRol } from '../middleware/auth.middleware.js';
+import { ROLES_GESTION } from '../constants/rolUsuario.constants.js';
 import { anotarAuditoria } from '../lib/auditoria.js';
 
 const nombreTorneo = async (torneoId: string) =>
@@ -67,7 +68,7 @@ torneosRouter.get('/categorias-edad', async (_req, res) => {
   res.json((await obtenerConfiguracionGeneral()).categoriasEdadTorneo);
 });
 
-torneosRouter.put('/categorias-edad', requiereRol('ADMIN'), async (req, res) => {
+torneosRouter.put('/categorias-edad', requiereRol(...ROLES_GESTION), async (req, res) => {
   const resultado = categoriasEdadSchema.safeParse(req.body);
   if (!resultado.success) {
     res.status(400).json({ error: resultado.error.flatten() });
@@ -116,7 +117,7 @@ async function validarPrecio(cuerpo: unknown) {
   return { datos: { ...resultado.data, precioDosCategorias: resultado.data.precioDosCategorias ?? null } };
 }
 
-torneosRouter.post('/precios-edad', requiereRol('ADMIN'), async (req, res) => {
+torneosRouter.post('/precios-edad', requiereRol(...ROLES_GESTION), async (req, res) => {
   const { datos, error } = await validarPrecio(req.body);
   if (error) {
     res.status(400).json({ error });
@@ -134,7 +135,7 @@ torneosRouter.post('/precios-edad', requiereRol('ADMIN'), async (req, res) => {
   res.status(201).json(precio);
 });
 
-torneosRouter.put('/precios-edad/:id', requiereRol('ADMIN'), async (req, res) => {
+torneosRouter.put('/precios-edad/:id', requiereRol(...ROLES_GESTION), async (req, res) => {
   const { datos, error } = await validarPrecio(req.body);
   if (error) {
     res.status(400).json({ error });
@@ -153,7 +154,7 @@ torneosRouter.put('/precios-edad/:id', requiereRol('ADMIN'), async (req, res) =>
   res.json(precio);
 });
 
-torneosRouter.delete('/precios-edad/:id', requiereRol('ADMIN'), async (req, res) => {
+torneosRouter.delete('/precios-edad/:id', requiereRol(...ROLES_GESTION), async (req, res) => {
   const antes = await prisma.precioPorEdad.delete({ where: { id: String(req.params.id) } });
   anotarAuditoria(res, { registroId: antes.id, antes, descripcion: `Borró el precio de ${antes.categoriaEdad} en ${await nombreTorneo(antes.torneoId)}` });
   res.status(204).send();
@@ -171,7 +172,7 @@ torneosRouter.get('/', async (_req, res) => {
   );
 });
 
-torneosRouter.post('/', requiereRol('ADMIN'), async (req, res) => {
+torneosRouter.post('/', requiereRol(...ROLES_GESTION), async (req, res) => {
   const resultado = torneoInputSchema.safeParse(req.body);
   if (!resultado.success) {
     res.status(400).json({ error: resultado.error.flatten() });
@@ -182,7 +183,7 @@ torneosRouter.post('/', requiereRol('ADMIN'), async (req, res) => {
   res.status(201).json(aRespuestaTorneo(torneo, calcularResumenTorneo(torneo, [])));
 });
 
-torneosRouter.put('/:id', requiereRol('ADMIN'), async (req, res) => {
+torneosRouter.put('/:id', requiereRol(...ROLES_GESTION), async (req, res) => {
   const resultado = torneoInputSchema.safeParse(req.body);
   if (!resultado.success) {
     res.status(400).json({ error: resultado.error.flatten() });
@@ -198,7 +199,7 @@ torneosRouter.put('/:id', requiereRol('ADMIN'), async (req, res) => {
 
 // Mismo criterio que con alumnos: no se borra un torneo con pagos registrados (se pierde lo
 // recaudado); si sus inscripciones no tienen pagos, se borran junto con él y sus precios.
-torneosRouter.delete('/:id', requiereRol('ADMIN'), async (req, res) => {
+torneosRouter.delete('/:id', requiereRol(...ROLES_GESTION), async (req, res) => {
   const id = String(req.params.id);
   const inscripciones = await prisma.inscripcion.findMany({ where: { torneoId: id } });
   if (inscripciones.some(tienePagos)) {

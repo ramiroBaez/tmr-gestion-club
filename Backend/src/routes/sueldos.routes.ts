@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { requiereAutenticacion, requiereRol } from '../middleware/auth.middleware.js';
+import { ROLES_GESTION } from '../constants/rolUsuario.constants.js';
 import { anotarAuditoria } from '../lib/auditoria.js';
 import { FORMATO_PESOS } from '../constants/formato.constants.js';
 import { obtenerConfiguracionGeneral } from '../lib/configuracion.js';
@@ -36,8 +37,8 @@ function aRespuesta(sueldo: SueldoConEmpleado) {
   return { ...resto, ...calcularTotalesSueldo(sueldo), empleado: { id: empleado.id, nombre: empleado.nombre } };
 }
 
-// Sueldos son ADMIN-only incluso para lectura (ver permisos por rol en el README).
-sueldosRouter.use(requiereAutenticacion, requiereRol('ADMIN'));
+// Sueldos son solo de Admin y Jefe, incluso para lectura (ver permisos por rol en el README).
+sueldosRouter.use(requiereAutenticacion, requiereRol(...ROLES_GESTION));
 
 sueldosRouter.get('/', async (req, res) => {
   const configuracion = await obtenerConfiguracionGeneral();

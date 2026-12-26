@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { generarGastosFijosDelAnio } from '../lib/gastosFijos.js';
 import { prisma } from '../lib/prisma.js';
 import { requiereAutenticacion, requiereRol } from '../middleware/auth.middleware.js';
+import { ROLES_GESTION } from '../constants/rolUsuario.constants.js';
 import { anotarAuditoria } from '../lib/auditoria.js';
 
 // Configuración anual "plana" para el registro de auditoría: { "Descuento familiar", "Cuota Enero", "Clase Enero", ... }.
@@ -65,8 +66,8 @@ async function armarRespuesta() {
   };
 }
 
-// Configuración es ADMIN-only incluso para lectura (ver permisos por rol en el README).
-configuracionRouter.use(requiereAutenticacion, requiereRol('ADMIN'));
+// Configuración es solo de Admin y Jefe, incluso para lectura (ver permisos por rol en el README).
+configuracionRouter.use(requiereAutenticacion, requiereRol(...ROLES_GESTION));
 
 configuracionRouter.get('/', async (_req, res) => {
   res.json(await armarRespuesta());

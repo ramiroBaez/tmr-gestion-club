@@ -17,7 +17,7 @@ import { useClasesSueltas } from '../hooks/useClasesSueltas'
 import type { ClaseSueltaConAlumno } from '../types/claseSuelta'
 import type { ClaseSueltaFormInput } from '../types/schemas/claseSuelta.schema'
 import { Cargando, MensajeError } from '../components/elements/EstadoCarga'
-import { ROLES_USUARIO } from '../constants/rolUsuario.constants'
+import { esRolDeGestion } from '../constants/rolUsuario.constants'
 import { useAuth } from '../hooks/useAuth'
 
 export function ClasesPage() {
@@ -27,7 +27,7 @@ export function ClasesPage() {
   const { avisar, confirmar } = useAvisos()
   const { usuario } = useAuth()
   // Decisión del usuario (2026-10-15): solo el Admin borra.
-  const esAdmin = usuario?.rol === ROLES_USUARIO.ADMIN
+  const esGestion = esRolDeGestion(usuario?.rol)
   const { alumnos } = useAlumnos()
   const [filtroMes, setFiltroMes] = useState<Mes | 'TODOS'>('TODOS')
   const [filtroEstado, setFiltroEstado] = useState<EstadoPagoClase | 'TODOS'>('TODOS')
@@ -123,7 +123,7 @@ export function ClasesPage() {
       celda: (clase) => (
         <div className="flex justify-end gap-1">
           <BotonIcono icono="edit" etiqueta="Editar" onClick={() => abrirEdicion(clase)} />
-          {esAdmin && <BotonIcono icono="delete" etiqueta="Eliminar" variante="peligro" onClick={() => confirmarEliminar(clase)} />}
+          {esGestion && <BotonIcono icono="delete" etiqueta="Eliminar" variante="peligro" onClick={() => confirmarEliminar(clase)} />}
         </div>
       ),
     },

@@ -26,6 +26,7 @@ export async function vaciarBase() {
   await prisma.usuario.createMany({
     data: [
       { nombreUsuario: 'admin', passwordHash: hash, rol: 'ADMIN' },
+      { nombreUsuario: 'jefe', passwordHash: hash, rol: 'JEFE' },
       { nombreUsuario: 'ayudante', passwordHash: hash, rol: 'AYUDANTE' },
     ],
   });
@@ -57,7 +58,7 @@ export class Cliente {
   private cookie = '';
   constructor(private readonly base: string) {}
 
-  static async como(usuario: 'admin' | 'ayudante' | null) {
+  static async como(usuario: 'admin' | 'jefe' | 'ayudante' | null) {
     const cliente = new Cliente(await iniciarServidor());
     if (usuario) {
       const r = await cliente.post('/api/auth/login', { nombreUsuario: usuario, password: 'clave' });

@@ -7,7 +7,7 @@ import { Tabla } from '../components/elements/Tabla'
 import type { ColumnaTabla } from '../components/elements/Tabla'
 import { TorneoModal } from '../components/modals/TorneoModal'
 import { FORMATO_PESOS, formatearFecha } from '../constants/formato.constants'
-import { ROLES_USUARIO } from '../constants/rolUsuario.constants'
+import { esRolDeGestion } from '../constants/rolUsuario.constants'
 import { TIPOS_INSCRIPCION_TORNEO } from '../constants/tipoInscripcionTorneo.constants'
 import { ErrorApi } from '../hooks/apiCliente'
 import { useAvisos } from '../hooks/useAvisos'
@@ -20,7 +20,7 @@ import { Cargando, MensajeError } from '../components/elements/EstadoCarga'
 // Hoja "Torneos": cada torneo con sus totales calculados desde las inscripciones.
 export function TorneosPage() {
   const { usuario } = useAuth()
-  const esAdmin = usuario?.rol === ROLES_USUARIO.ADMIN
+  const esGestion = esRolDeGestion(usuario?.rol)
   const { torneos, cargando, error, crearTorneo, actualizarTorneo, eliminarTorneo } = useTorneos()
   const { avisar, confirmar } = useAvisos()
   const [modalAbierto, setModalAbierto] = useState(false)
@@ -117,7 +117,7 @@ export function TorneosPage() {
       celda: (torneo) => <EtiquetaEstado estado={torneo.estado} />,
       valorOrden: (torneo) => torneo.estado,
     },
-    ...(esAdmin
+    ...(esGestion
       ? [
           {
             id: 'acciones',
@@ -142,7 +142,7 @@ export function TorneosPage() {
           titulo="Torneos"
           descripcion="Cargá los torneos y su costo. Marcá 'Cerrado' cuando el torneo terminó y ya cobraste todo."
         />
-        {esAdmin && <Boton icono="add" onClick={() => abrir(null)}>Nuevo torneo</Boton>}
+        {esGestion && <Boton icono="add" onClick={() => abrir(null)}>Nuevo torneo</Boton>}
       </div>
 
       {cargando && torneos.length === 0 && <Cargando />}

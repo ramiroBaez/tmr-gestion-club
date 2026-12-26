@@ -5,7 +5,7 @@ import { Marca } from './Marca'
 import { AvisoDemo } from '../elements/AvisoDemo'
 import { MODO_DEMO } from '../../constants/demo.constants'
 import { CambiarPasswordModal } from '../modals/CambiarPasswordModal'
-import { NOMBRES_ROL, ROLES_USUARIO, type RolUsuario } from '../../constants/rolUsuario.constants'
+import { NOMBRES_ROL, ROLES_GESTION, ROLES_USUARIO, type RolUsuario } from '../../constants/rolUsuario.constants'
 
 interface ItemNavegacion {
   etiqueta: string
@@ -28,14 +28,14 @@ const GRUPOS_NAVEGACION: GrupoNavegacion[] = [
     items: [
       { etiqueta: 'Panel', ruta: '/', icono: 'dashboard' },
       { etiqueta: 'Cobrar', ruta: '/cobrar', icono: 'request_quote' },
-      { etiqueta: 'Resumen anual', ruta: '/resumen-anual', icono: 'calendar_month', rolesPermitidos: SOLO_ADMIN },
+      { etiqueta: 'Resumen anual', ruta: '/resumen-anual', icono: 'calendar_month', rolesPermitidos: ROLES_GESTION },
     ],
   },
   {
     titulo: 'Alumnos',
     items: [
       { etiqueta: 'Alumnos', ruta: '/alumnos', icono: 'group' },
-      { etiqueta: 'Cuotas', ruta: '/pagos', icono: 'payments', rolesPermitidos: SOLO_ADMIN },
+      { etiqueta: 'Cuotas', ruta: '/pagos', icono: 'payments', rolesPermitidos: ROLES_GESTION },
       { etiqueta: 'Clases sueltas', ruta: '/clases', icono: 'school' },
       { etiqueta: 'Torneos', ruta: '/torneos', icono: 'trophy' },
     ],
@@ -43,17 +43,17 @@ const GRUPOS_NAVEGACION: GrupoNavegacion[] = [
   {
     titulo: 'Finanzas',
     items: [
-      { etiqueta: 'Gastos', ruta: '/gastos', icono: 'receipt_long', rolesPermitidos: SOLO_ADMIN },
-      { etiqueta: 'Sueldos', ruta: '/sueldos', icono: 'badge', rolesPermitidos: SOLO_ADMIN },
-      { etiqueta: 'Empleados', ruta: '/empleados', icono: 'engineering', rolesPermitidos: SOLO_ADMIN },
+      { etiqueta: 'Gastos', ruta: '/gastos', icono: 'receipt_long', rolesPermitidos: ROLES_GESTION },
+      { etiqueta: 'Sueldos', ruta: '/sueldos', icono: 'badge', rolesPermitidos: ROLES_GESTION },
+      { etiqueta: 'Empleados', ruta: '/empleados', icono: 'engineering', rolesPermitidos: ROLES_GESTION },
     ],
   },
   {
     titulo: 'Sistema',
     items: [
-      { etiqueta: 'Configuración', ruta: '/configuracion', icono: 'settings', rolesPermitidos: SOLO_ADMIN },
+      { etiqueta: 'Configuración', ruta: '/configuracion', icono: 'settings', rolesPermitidos: ROLES_GESTION },
       { etiqueta: 'Usuarios y roles', ruta: '/usuarios', icono: 'manage_accounts', rolesPermitidos: SOLO_ADMIN },
-      { etiqueta: 'Actividad', ruta: '/actividad', icono: 'history', rolesPermitidos: SOLO_ADMIN },
+      { etiqueta: 'Actividad', ruta: '/actividad', icono: 'history', rolesPermitidos: ROLES_GESTION },
     ],
   },
 ]
@@ -228,7 +228,7 @@ export function Layout() {
         <AvisoDemo />
         {/* Barra superior de compu: dónde estoy + fecha de hoy. */}
         <div className="sticky top-0 z-20 hidden border-b border-gray-200/80 bg-white/80 backdrop-blur-md xl:block">
-          <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-8">
+          <div className="flex h-14 items-center justify-between px-8">
             <nav aria-label="Ubicación" className="flex items-center gap-1.5 text-sm">
               <span className="text-gray-400">{seccionActual?.grupo ?? 'TMR'}</span>
               {seccionActual && (
@@ -248,7 +248,7 @@ export function Layout() {
             </p>
           </div>
         </div>
-        <div key={pathname} className="mx-auto max-w-7xl animate-entrada p-4 sm:p-6 xl:p-8">
+        <div key={pathname} className="animate-entrada p-4 sm:p-6 xl:p-8">
           <Outlet />
         </div>
       </main>

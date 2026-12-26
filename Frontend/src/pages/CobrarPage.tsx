@@ -7,7 +7,7 @@ import { TablaDeudores } from '../components/elements/TablaDeudores'
 import { RegistrarPagoModal } from '../components/modals/RegistrarPagoModal'
 import { FORMATO_PESOS } from '../constants/formato.constants'
 import { VALORES_MES, type Mes } from '../constants/mes.constants'
-import { ROLES_USUARIO } from '../constants/rolUsuario.constants'
+import { esRolDeGestion } from '../constants/rolUsuario.constants'
 import { ErrorApi } from '../hooks/apiCliente'
 import { useAvisos } from '../hooks/useAvisos'
 import { useAuth } from '../hooks/useAuth'
@@ -22,11 +22,11 @@ const FORMATO_HORA = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute:
 // 2026-10-15: el Ayudante solo los suyos, el mismo día; el Admin cualquiera).
 function PagosDeHoy({
   cobros,
-  esAdmin,
+  esGestion,
   alDeshacer,
 }: {
   cobros: CobroDelDia[]
-  esAdmin: boolean
+  esGestion: boolean
   alDeshacer: (cobro: CobroDelDia) => void
 }) {
   if (cobros.length === 0) return null
@@ -38,7 +38,7 @@ function PagosDeHoy({
           <span aria-hidden className="material-symbols-outlined text-emerald-600">
             task_alt
           </span>
-          {esAdmin ? 'Pagos registrados hoy' : 'Pagos que registraste hoy'}
+          {esGestion ? 'Pagos registrados hoy' : 'Pagos que registraste hoy'}
         </h2>
         <p className="text-sm text-gray-500">
           {cobros.length} {cobros.length === 1 ? 'pago' : 'pagos'} ·{' '}
@@ -53,7 +53,7 @@ function PagosDeHoy({
               <p className="font-medium text-gray-900">{cobro.alumno.nombreCompleto}</p>
               <p className="text-xs text-gray-500">
                 Cuota de {cobro.mes} · {cobro.medioDePago} · {FORMATO_HORA.format(new Date(cobro.registradoEn))}
-                {esAdmin && cobro.registradoPor && ` · registró ${cobro.registradoPor}`}
+                {esGestion && cobro.registradoPor && ` · registró ${cobro.registradoPor}`}
               </p>
             </div>
             <span className="font-semibold text-gray-900 tabular-nums">{FORMATO_PESOS.format(cobro.monto)}</span>
@@ -73,7 +73,7 @@ function PagosDeHoy({
           </li>
         ))}
       </ul>
-      {!esAdmin && (
+      {!esGestion && (
         <p className="mt-2 text-xs text-gray-500">Podés deshacer un pago solo durante el día. Después, pedíselo al Admin.</p>
       )}
     </section>
@@ -85,7 +85,7 @@ function PagosDeHoy({
 export function CobrarPage() {
   const { avisar, confirmar } = useAvisos()
   const { usuario } = useAuth()
-  const esAdmin = usuario?.rol === ROLES_USUARIO.ADMIN
+  const esGestion = esRolDeGestion(usuario?.rol)
   const [mes, setMes] = useState<Mes>(VALORES_MES[new Date().getMonth()])
   const { datos, cargando, error, recargar } = useConsulta<RespuestaCobrar>(
     `/api/resumenes/cobrar?mes=${mes}`,
@@ -150,7 +150,7 @@ export function CobrarPage() {
                 { etiqueta: 'Total a cobrar', valor: FORMATO_PESOS.format(datos.totalACobrar), destacada: true },
               ]}
             />
-            <PagosDeHoy cobros={cobrosDeHoy} esAdmin={esAdmin} alDeshacer={confirmarDeshacer} />
+            <PagosDeHoy cobros={cobrosDeHoy} esGestion={esGestion} alDeshacer={confirmarDeshacer} />
           </div>
           <TablaDeudores deudores={datos.deudores} mes={datos.mes} conContacto alRegistrarPago={setDeudorACobrar} />
         </div>

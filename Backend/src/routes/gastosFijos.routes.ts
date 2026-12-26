@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { requiereAutenticacion, requiereRol } from '../middleware/auth.middleware.js';
+import { ROLES_GESTION } from '../constants/rolUsuario.constants.js';
 import { anotarAuditoria } from '../lib/auditoria.js';
 import { FORMATO_PESOS } from '../constants/formato.constants.js';
 import { VALORES_MES } from '../constants/mes.constants.js';
@@ -20,7 +21,7 @@ const gastoFijoInputSchema = z.object({
   desdeMes: z.enum(VALORES_MES).optional(),
 });
 
-gastosFijosRouter.use(requiereAutenticacion, requiereRol('ADMIN'));
+gastosFijosRouter.use(requiereAutenticacion, requiereRol(...ROLES_GESTION));
 
 gastosFijosRouter.get('/', async (_req, res) => {
   res.json(await prisma.gastoFijo.findMany({ orderBy: [{ activo: 'desc' }, { categoria: 'asc' }] }));

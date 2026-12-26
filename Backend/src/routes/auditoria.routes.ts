@@ -3,12 +3,13 @@ import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { requiereAutenticacion, requiereRol } from '../middleware/auth.middleware.js';
+import { ROLES_GESTION } from '../constants/rolUsuario.constants.js';
 
 // Registro de auditoría: solo el Admin lo ve. Es de solo lectura: no hay rutas para editar ni borrar
 // registros (los de más de 2 años los borra solo el servidor, ver lib/auditoria.ts).
 export const auditoriaRouter = Router();
 
-auditoriaRouter.use(requiereAutenticacion, requiereRol('ADMIN'));
+auditoriaRouter.use(requiereAutenticacion, requiereRol(...ROLES_GESTION));
 
 const LIMITE_MAXIMO = 1000;
 const fecha = z.iso.date();

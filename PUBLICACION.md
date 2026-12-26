@@ -58,7 +58,7 @@ npm run importar-excel
 
 # Usuarios reales (contraseña de 10+ caracteres, distinta para cada uno). Repetir por cada persona:
 $env:TMR_PASSWORD = Read-Host "Contraseña"
-npm run crear-usuario -- --usuario <nombre> --email <email> --rol ADMIN      # o AYUDANTE
+npm run crear-usuario -- --usuario <nombre> --email <email> --rol ADMIN      # o JEFE / AYUDANTE
 Remove-Item Env:TMR_PASSWORD
 
 # Al terminar, que la terminal deje de apuntar a la base pública:

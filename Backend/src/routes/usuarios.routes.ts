@@ -7,12 +7,14 @@ import { anotarAuditoria } from '../lib/auditoria.js';
 import { anularEnlaces } from '../lib/recuperacion.js';
 import { conflictoDeDatos, emailSchema, nombreUsuarioSchema, seleccionPublica } from '../lib/usuarios.js';
 import { requiereAutenticacion, requiereRol } from '../middleware/auth.middleware.js';
+import { NOMBRES_ROL, VALORES_ROL_USUARIO } from '../constants/rolUsuario.constants.js';
 import { LARGO_MAXIMO_PASSWORD, problemaConPassword } from '../constants/password.constants.js';
 
 // Usuarios y roles (decisión del usuario 2026-12-25, como en el sistema de la Escuela N°7): el Admin crea las
 // cuentas con su email, les asigna el rol y las da de baja o reactiva. No se borran: se conserva quién hizo qué.
 export const usuariosRouter = Router();
 
+// Solo ADMIN, a propósito: el Jefe maneja todo lo demás, pero no las cuentas (decisión 2026-12-25).
 usuariosRouter.use(requiereAutenticacion, requiereRol('ADMIN'));
 
 // En la demo los usuarios son compartidos: se pueden ver, pero no tocar.
@@ -24,15 +26,13 @@ usuariosRouter.use((req, res, next) => {
   next();
 });
 
-const rol = z.enum(['ADMIN', 'AYUDANTE'], { error: 'Elegí un rol' });
+const rol = z.enum(VALORES_ROL_USUARIO, { error: 'Elegí un rol' });
 const password = z.string().max(LARGO_MAXIMO_PASSWORD);
 
 const crearSchema = z.object({ nombreUsuario: nombreUsuarioSchema, email: emailSchema, rol, password });
 const editarSchema = z
   .object({ nombreUsuario: nombreUsuarioSchema, email: emailSchema, rol, activo: z.boolean(), password })
   .partial();
-
-const NOMBRE_ROL = { ADMIN: 'Administrador', AYUDANTE: 'Ayudante' } as const;
 
 usuariosRouter.get('/', async (_req, res) => {
   res.json(await prisma.usuario.findMany({ select: seleccionPublica, orderBy: [{ activo: 'desc' }, { nombreUsuario: 'asc' }] }));
@@ -62,7 +62,7 @@ usuariosRouter.post('/', async (req, res) => {
   anotarAuditoria(res, {
     registroId: usuario.id,
     despues: usuario,
-    descripcion: `Creó la cuenta de ${usuario.nombreUsuario} (${NOMBRE_ROL[usuario.rol]})`,
+    descripcion: `Creó la cuenta de ${usuario.nombreUsuario} (${NOMBRES_ROL[usuario.rol]})`,
   });
   res.status(201).json(usuario);
 });
@@ -109,7 +109,7 @@ usuariosRouter.put('/:id', async (req, res) => {
   const usuario = await prisma.$transaction(async (tx) => {
     // Se bloquean los Admin activos: dos cambios simultáneos no pueden dejar el sistema sin ninguno.
     const admins = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "Usuario" WHERE rol = 'ADMIN' AND activo ORDER BY id FOR UPDATE`;
-    const dejaDeSerAdmin = datos.activo === false || datos.rol === 'AYUDANTE';
+    const dejaDeSerAdmin = datos.activo === false || (datos.rol !== undefined && datos.rol !== 'ADMIN');
     if (dejaDeSerAdmin && admins.some((a) => a.id === id) && admins.length === 1) return null;
     // Un enlace de recuperación mandado al email anterior deja de servir.
     if (cierraSesiones || (datos.email !== undefined && datos.email !== antes.email)) await anularEnlaces(id, tx);
@@ -126,7 +126,7 @@ usuariosRouter.put('/:id', async (req, res) => {
 
   const hechos = [
     antes.activo !== usuario.activo && (usuario.activo ? 'reactivó la cuenta' : 'dio de baja la cuenta'),
-    antes.rol !== usuario.rol && `cambió el rol: ${NOMBRE_ROL[antes.rol]} → ${NOMBRE_ROL[usuario.rol]}`,
+    antes.rol !== usuario.rol && `cambió el rol: ${NOMBRES_ROL[antes.rol]} → ${NOMBRES_ROL[usuario.rol]}`,
     passwordHash && 'le puso una contraseña nueva',
   ].filter(Boolean);
   anotarAuditoria(res, {

@@ -7,12 +7,13 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Único enum nativo: ADMIN/AYUDANTE no tienen tildes ni espacios.
+// Único enum nativo: ADMIN/JEFE/AYUDANTE no tienen tildes ni espacios.
 // El resto de los "enums" del dominio (Mes, EstadoPagoCuota, etc.) se guardan
 // como String validado por zod, para no duplicar el contrato de valores en
 // español con tildes que ya define el frontend (ver constants/).
 enum RolUsuario {
   ADMIN
+  JEFE
   AYUDANTE
 }
 
